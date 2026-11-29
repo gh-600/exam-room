@@ -11,6 +11,12 @@ Original practice questions, checked against the GH-600 study guide and GitHub D
 - `banks/exam2.json`: full exam 2, 60 new questions with a case study of ten questions and more YAML, JSON and command-line items. It has no lessons yet, so that it can be taken cold in Exam mode.
 - `tools/`: build scripts. `build_m3.py` regenerates the former Module 3 bank (`python3 tools/build_m3.py`) if it is needed again. `tools/exam1/` and `tools/exam2/`: the builders of the full exams and `verify.py`, their quality gate.
 
+## Progress and history
+- Every answer is saved at once, so an attempt survives closing the page. Several unfinished attempts can coexist, and the start page lists them with **Resume** and **Discard**.
+- The clock runs only while the attempt is on screen. Closing the app, or leaving it for more than a minute, stops the clock at the moment of leaving.
+- Every finished attempt goes to the history, with its score, time and results by domain. **Review** opens its results again, and **Copy history for Claude** exports the list.
+- On this site, all of it is stored in the browser (`localStorage`), on that device only. The copy that is published as a Claude artifact stores it in the viewer's Claude account, so an attempt can be continued on another device.
+
 ## Add a bank
 1. Add `banks/<name>.json` (format: see "Question file format" at the bottom of the app).
 2. Add an entry to `banks/index.json`.

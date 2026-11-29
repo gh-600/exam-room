@@ -240,6 +240,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .ans-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 0.92rem; }
 .history td, .history th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; font-size: 0.9rem; white-space: nowrap; }
 .history th { font-weight: 600; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.attempt-card { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 4px 0 10px; }
+.stats b { display: block; font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 details.help summary { cursor: pointer; font-weight: 600; }
 pre.example { background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.8rem; margin: 0; }
 @media (max-width: 560px) {
@@ -322,6 +325,17 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
   const SESSION_KEY = "gh600-exam-session-v1";
   const CONFIG_KEY = "gh600-exam-config-v1";
   const ATTEMPTS_KEY = "gh600-exam-attempts-v1";
+  // Unfinished attempts have one key each, so several can coexist. The bank an attempt was started on is copied once,
+  // so the attempt can be resumed offline. The details of finished attempts are kept apart from their summaries.
+  const ATTEMPT_PREFIX = "gh600-exam-attempt-", BANKCOPY_PREFIX = "gh600-exam-bankcopy-", DETAIL_PREFIX = "gh600-exam-detail-";
+  const AWAY_MS = 60000;   // leaving the page for longer than this stops the clock at the moment of leaving
+  const storeKeys = (prefix) => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(prefix)) out.push(k); } } catch { /* storage unavailable */ } return out; };
+  const storeHas = (k) => { try { return localStorage.getItem(k) !== null; } catch { return false; } };
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const bankSig = (b) => { const t = (b.title || "") + "|" + b.questions.map((q) => q.id).join(","); let x = 5381; for (let i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) >>> 0; return x.toString(36); };
+  // an attempt without the bank and without the references into it: plain JSON, a few kilobytes
+  const slim = (a) => JSON.parse(JSON.stringify(Object.assign({}, a, { bank: undefined, live: undefined, results: undefined })));
+  const fmtWhen = (ms, year) => new Date(ms).toLocaleString(undefined, Object.assign({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }, year ? { year: "numeric" } : {}));
   const standalone = !(window.claude && window.claude.use);
 
   // ---------- bank validation ----------
@@ -420,6 +434,8 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
   const coreFor = (q, nid) => (q.type === "case" ? q.questions.some((x) => hasNug(x, nid) && isCore(x)) : isCore(q));
   const lessonItems = (qs, nid) => qs.reduce((n, q) => n + (q.type === "case" ? q.questions.filter((x) => hasNug(x, nid)).length : 1), 0);
   let timerHandle = null, db = null, dl = null, attempts = [], dbState = "pending";
+  let cloudSessions = {}, cloudPending = null, cloudTimer = null, cloudOff = false, cloudSeeded = false, cloudQueue = Promise.resolve();
+  let histAll = false, lastBeat = 0;
   const defaultCfg = () => ({ mode: "exam", count: 0, domains: [], minutes: 0, shuffleQ: true, shuffleOpts: true, unit: "", types: "all" });
   let cfg = Object.assign(defaultCfg(), storeGet(CONFIG_KEY) || {});
 
@@ -461,13 +477,14 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
     }
     return units;
   }
-  function startExam(c, onlyIds) {
+  function startExam(c, onlyIds, extra) {
     const qs = onlyIds ? bank.questions.filter((q) => onlyIds.includes(q.id)) : bank.questions;
     const units = buildUnits(qs, onlyIds ? Object.assign({}, c, { count: 0, domains: Object.keys(bank.domains || {}).length ? Object.keys(bank.domains) : [...new Set(bank.questions.map(domainOf))] }) : c);
     if (!units.length) { renderStart("No questions match those settings. Select at least one domain."); return; }
     const now = Date.now();
-    session = { bankTitle: bank.title || "Question bank", bank, cfg: Object.assign({}, c), units: units.map(stripUnit), answers: {}, flags: {}, locked: {}, revealed: {}, first: {}, idx: 0, startedAt: now, endsAt: c.mode === "exam" && c.minutes ? now + c.minutes * 60000 : null, finished: false };
+    session = Object.assign({ id: newId(), bankSig: bankSig(bank), bankSource, bankTitle: bank.title || "Question bank", bank, cfg: Object.assign({}, c), units: units.map(stripUnit), answers: {}, flags: {}, locked: {}, revealed: {}, first: {}, idx: 0, startedAt: now, endsAt: c.mode === "exam" && c.minutes ? now + c.minutes * 60000 : null, finished: false }, extra || {});
     hydrateUnits();
+    keepBankCopy();
     persist();
     view = "question";
     startTimer();
@@ -485,7 +502,112 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
       return Object.assign({}, u, { q, top, itemObj: item, section });
     });
   }
-  function persist() { if (session && !session.finished) storeSet(SESSION_KEY, Object.assign({}, session, { live: undefined })); }
+  // ---------- saving unfinished attempts ----------
+  // Every change is written at once to this browser. On claude.ai it is also written, a few seconds later, to the viewer's
+  // account (collection "sessions"), so an attempt can be continued on another device. A lesson's "Test me on this" run
+  // is ephemeral: it is never saved and never enters the history.
+  function saveLocal(beat) {
+    if (!session || session.finished || session.ephemeral) return;
+    session.lastSeen = Date.now(); if (!beat) session.savedAt = session.lastSeen;
+    storeSet(ATTEMPT_PREFIX + session.id, slim(session));
+  }
+  function persist(flush) { if (!session || session.finished || session.ephemeral) return; saveLocal(false); cloudPush(flush); }
+  // one write at a time: every call to the store goes through this queue
+  const cloudDo = (fn) => { cloudQueue = cloudQueue.then(fn).catch((e) => { if (!e || (e.code !== "unavailable" && e.code !== "resource_exhausted")) cloudOff = true; }); return cloudQueue; };
+  function cloudPush(flush) {
+    if (!db || cloudOff || !session) return;
+    cloudPending = { id: session.id, data: slim(session) };
+    clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudFlush, flush ? 0 : 5000);   // a burst of answers becomes one write
+  }
+  function cloudFlush() { const p = cloudPending; cloudPending = null; if (!p || !db || cloudOff) return; cloudDo(() => db.collection("sessions").doc(p.id).set(p.data)); }
+  function dropAttempt(id) {
+    storeSet(ATTEMPT_PREFIX + id, null);
+    if (cloudPending && cloudPending.id === id) cloudPending = null;
+    delete cloudSessions[id];
+    if (db && !cloudOff) cloudDo(() => db.collection("sessions").doc(id).delete());
+  }
+  function keepBankCopy() {
+    if (!session || session.ephemeral) return;
+    const k = BANKCOPY_PREFIX + session.bankSig;
+    try { if (localStorage.getItem(k) === null) localStorage.setItem(k, JSON.stringify(bank)); } catch { /* no room: the bank is fetched again on resume */ }
+  }
+  function resolves(b, a) {
+    const byId = Object.fromEntries(b.questions.map((q) => [q.id, q]));
+    return (a.units || []).every((u) => { const top = byId[u.qid]; return !!top && (!u.sub || (top.questions || []).some((x) => x.id === u.sub)) && (!u.item || (top.items || []).some((x) => x.id === u.item)); });
+  }
+  // the bank of a saved or finished attempt: the loaded one, a fresh copy of a published bank, or the copy made when the attempt started
+  async function bankFor(a) {
+    if (bank && a.bankSig && bankSig(bank) === a.bankSig && resolves(bank, a)) return bank;
+    const src = a.bankSource || "";
+    if (src === "questions.json" || catalog.some((c) => c.file === src)) {
+      try { const r = await fetch(src, { cache: "no-store" }); if (r.ok) { const b = await r.json(); if (!validateBank(b).length && resolves(b, a)) return b; } } catch { /* offline: use the copy */ }
+    }
+    const copy = a.bankSig ? storeGet(BANKCOPY_PREFIX + a.bankSig) : null;
+    if (copy && Array.isArray(copy.questions) && resolves(copy, a)) return copy;
+    if (bank && resolves(bank, a)) return bank;
+    return null;
+  }
+  // unfinished attempts from this browser and from the account, the more recent copy of each
+  function unfinished() {
+    const out = {};
+    storeKeys(ATTEMPT_PREFIX).forEach((k) => { const a = storeGet(k); if (a && a.id && Array.isArray(a.units) && !a.finished) out[a.id] = a; });
+    Object.values(cloudSessions).forEach((a) => { if (a && a.id && Array.isArray(a.units) && (!out[a.id] || (a.savedAt || 0) > (out[a.id].savedAt || 0))) out[a.id] = a; });
+    const done = new Set(attempts.map((a) => a.id).filter(Boolean));
+    return Object.values(out).filter((a) => { if (done.has(a.id)) { storeSet(ATTEMPT_PREFIX + a.id, null); return false; } return true; }).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  }
+  function startNotice(msg, kind) { view = "start"; renderStart(); $("main").prepend(h("div", { class: "notice " + (kind || "error"), role: "status", text: msg })); window.scrollTo(0, 0); }
+  // Time away is taken off the clock: always when an attempt is resumed from storage, and after AWAY_MS when the page was only hidden.
+  function settleAway(a, always) {
+    const from = a.awayAt || (always && !a.pausedAt ? a.lastSeen : null); a.awayAt = null;
+    if (!from) return;
+    const gap = Date.now() - from; if (gap <= 0 || (!always && gap < AWAY_MS)) return;
+    a.startedAt += gap; if (a.endsAt) a.endsAt += gap; a.pausedMs = (a.pausedMs || 0) + gap; a.awayMs = (a.awayMs || 0) + gap;
+  }
+  async function resumeAttempt(saved) {
+    const b = await bankFor(saved);
+    if (!b || (b !== bank && !setBank(b, saved.bankSource || "saved copy"))) { startNotice("The question bank of that attempt (" + (saved.bankTitle || "unknown") + ") isn't available here. Load its .json file, then resume."); return; }
+    session = JSON.parse(JSON.stringify(saved)); session.bank = bank; session.first = session.first || {}; session.enteredAt = null;
+    if (session.pausedAt) { const gap = Math.max(0, Date.now() - session.pausedAt); session.startedAt += gap; if (session.endsAt) session.endsAt += gap; session.pausedMs = (session.pausedMs || 0) + gap; session.pausedAt = null; session.awayAt = null; }
+    else settleAway(session, true);
+    hydrateUnits(); if (session.idx >= session.live.length) session.idx = 0;
+    view = "question"; persist(); startTimer(); render(); window.scrollTo(0, 0);
+  }
+  function markAway() {
+    if (!session || session.finished || session.ephemeral || session.pausedAt || session.awayAt || (view !== "question" && view !== "review")) return;
+    trackTime(); session.enteredAt = null; session.awayAt = Date.now(); persist(true);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { markAway(); return; }
+    if (session && !session.finished && session.awayAt) { settleAway(session, false); if (view === "question") session.enteredAt = Date.now(); persist(); startTimer(); }
+  });
+  window.addEventListener("pagehide", markAway);
+  // The single-slot format of earlier versions held the whole bank inside the attempt. Move it to the new layout once.
+  function migrateLegacy() {
+    const old = storeGet(SESSION_KEY);
+    if (!old) return;
+    storeSet(SESSION_KEY, null);
+    if (!Array.isArray(old.units) || !old.bank || !Array.isArray(old.bank.questions) || old.finished || old.fromLesson) return;
+    const id = newId(), sig = bankSig(old.bank), now = Date.now();
+    const a = Object.assign({}, old, { id, bankSig: sig, bankSource: "", savedAt: now, lastSeen: now }); delete a.bank; delete a.live;
+    storeSet(BANKCOPY_PREFIX + sig, old.bank); storeSet(ATTEMPT_PREFIX + id, a);
+    if (!storeHas(BANKCOPY_PREFIX + sig) || !storeHas(ATTEMPT_PREFIX + id)) { storeSet(BANKCOPY_PREFIX + sig, null); storeSet(ATTEMPT_PREFIX + id, null); storeSet(SESSION_KEY, old); }
+  }
+  // bank copies that no unfinished attempt and no kept history detail refers to are removed
+  function pruneCopies() {
+    const used = new Set();
+    storeKeys(ATTEMPT_PREFIX).forEach((k) => { const a = storeGet(k); if (a && a.bankSig) used.add(BANKCOPY_PREFIX + a.bankSig); });
+    (storeGet(ATTEMPTS_KEY) || []).slice(-40).forEach((a) => { if (a.bankSig) used.add(BANKCOPY_PREFIX + a.bankSig); });
+    storeKeys(BANKCOPY_PREFIX).forEach((k) => { if (!used.has(k)) storeSet(k, null); });
+  }
+  // attempts that exist only in this browser are uploaded once, after the first answer of the store
+  function seedCloud() {
+    if (!db || cloudOff) return;
+    storeKeys(ATTEMPT_PREFIX).forEach((k) => {
+      const a = storeGet(k); if (!a || !a.id || !Array.isArray(a.units) || a.finished) return;
+      const c = cloudSessions[a.id]; if (c && (c.savedAt || 0) >= (a.savedAt || 0)) return;
+      cloudDo(() => db.collection("sessions").doc(a.id).set(a));
+    });
+  }
 
   // ---------- answers & scoring ----------
   function isAnswered(u) {
@@ -588,6 +710,8 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
       const qb = $("btnQuit");
       if (!session || session.finished || view === "start" || view === "results" || view === "learn") { t.hidden = true; pb.hidden = true; qb.hidden = true; return; }
       t.hidden = false; pb.hidden = false; qb.hidden = false;
+      if (session.awayAt && Date.now() - session.awayAt > AWAY_MS) return;   // away for more than a minute: the clock stays where it was
+      if (!session.pausedAt && !session.awayAt && !document.hidden && Date.now() - lastBeat > 15000) { lastBeat = Date.now(); saveLocal(true); }
       pb.textContent = session.pausedAt ? "Resume" : "Pause"; pb.setAttribute("aria-pressed", session.pausedAt ? "true" : "false");
       t.classList.toggle("paused", !!session.pausedAt);
       if (session.pausedAt) {
@@ -613,7 +737,7 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
     trackTime();
     session.finished = true; session.finishedAt = Date.now(); session.timeUp = !!timeUp;
     session.results = computeResults();
-    storeSet(SESSION_KEY, null);
+    dropAttempt(session.id);
     view = "results"; render(); window.scrollTo(0, 0);
     await saveAttempt();
   }
@@ -717,15 +841,23 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
     $("sbCount").textContent = "";
     $("sbTitle").textContent = "GH-600 · Developing in Agentic AI Systems";
 
-    const saved = storeGet(SESSION_KEY);
-    if (saved && !saved.finished && saved.units && saved.bank) {
-      const left = saved.endsAt ? saved.endsAt - (saved.pausedAt || Date.now()) : null;
-      main.append(h("div", { class: "notice info" },
-        h("div", { class: "row" },
-          h("span", { text: "You have an unfinished attempt: " + (saved.bankTitle || "exam") + ", " + Object.keys(saved.answers || {}).length + " of " + saved.units.length + " answered" + (left !== null ? (left > 0 ? ", " + fmtTime(left) + " left" + (saved.pausedAt ? " (clock paused)." : ".") : ", time is up.") : ".") }),
-          h("button", { type: "button", onclick: () => { session = saved; session.first = session.first || {}; session.enteredAt = null; hydrateUnits(); view = "question"; startTimer(); render(); } }, "Resume"),
-          h("button", { type: "button", class: "quiet", onclick: () => { storeSet(SESSION_KEY, null); renderStart(); } }, "Discard")
-        )));
+    const open = unfinished();
+    if (open.length) {
+      const where = db && !cloudOff && dbState === "ready" ? "It is kept in your Claude account, so you can continue on another device." : "It is kept in this browser on this device.";
+      main.append(h("section", { class: "panel", "aria-labelledby": "openH" },
+        h("h2", { id: "openH" }, open.length === 1 ? "Unfinished attempt" : "Unfinished attempts"),
+        h("p", { class: "muted small", text: "Progress is saved automatically after every answer. " + where + " The clock stops while the app is closed." }),
+        open.map((a) => {
+          const frozen = a.pausedAt || a.awayAt || a.lastSeen || Date.now();
+          const left = a.endsAt ? a.endsAt - frozen : null;
+          const mode = (a.cfg && a.cfg.mode) === "exam" ? "Exam" : "Practice";
+          const discard = h("button", { type: "button", class: "quiet", onclick: () => { if (discard.dataset.sure) { dropAttempt(a.id); renderStart(); } else { discard.dataset.sure = "1"; discard.textContent = "Confirm discard"; discard.className = "danger"; } } }, "Discard");
+          return h("div", { class: "attempt-card" },
+            h("div", null,
+              h("strong", { text: a.bankTitle || "Exam" }),
+              h("div", { class: "small muted", text: mode + " · " + Object.keys(a.answers || {}).length + " of " + a.units.length + " answered · " + (left === null ? "no time limit" : left > 0 ? fmtTime(left) + " left" : "time is up") + (a.savedAt ? " · saved " + fmtWhen(a.savedAt) : "") })),
+            h("div", { class: "row" }, h("button", { type: "button", onclick: () => resumeAttempt(a) }, "Resume"), discard));
+        })));
     }
 
     const tab = storeGet(TAB_KEY) || "exam";
@@ -795,7 +927,7 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
         startExam(cfg); } });
       const modeSeg = h("div", { class: "segmented", role: "radiogroup", "aria-label": "Mode" },
         ["exam", "practice", "learn"].map((m) => h("label", null, h("input", { type: "radio", name: "mode", id: "mode-" + m, value: m, checked: cfg.mode === m }), { exam: "Exam", practice: "Practice", learn: "Learn" }[m])));
-      form.append(
+      form.append(...[
         h("h2", { id: "cfgH" }, "Settings"),
         h("div", { class: "grid2" },
           h("div", { class: "field" }, h("span", null, "Mode"), modeSeg, h("p", { class: "small muted" }, "Exam: timed, locked sections, answers at the end. Practice: the same questions, but each answer is marked and explained as soon as you check it or press Next. Learn: short lessons from the Learn modules, each with questions to test it.")),
@@ -815,29 +947,56 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
           h("label", { class: "check-inline" }, h("input", { type: "checkbox", id: "cfgShuffleO", checked: cfg.shuffleOpts }), "Shuffle answer options")),
         message ? h("div", { class: "notice error", text: message }) : null,
         h("div", { class: "row" }, h("button", { type: "submit" }, "Start"))
-      );
+      ].filter(Boolean));   // Element.append(null) would print the word "null"
       main.append(form);
     }
 
     // History
-    const hist = h("section", { class: "panel", "aria-labelledby": "histH" }, h("h2", { id: "histH" }, "Past attempts"));
-    if (dbState === "local") hist.append(h("p", { class: "muted small" }, "Saved in this browser only."));
-    if (dbState === "none") hist.append(h("p", { class: "muted small" }, "Attempts aren't saved in this view. Open the page on claude.ai while signed in to keep your history across devices."));
+    const hist = h("section", { class: "panel", "aria-labelledby": "histH" }, h("h2", { id: "histH" }, "History"));
     if (dbState === "pending") hist.append(h("p", { class: "muted small" }, "Loading your saved attempts…"));
-    if (dbState === "none" || dbState === "pending") { /* message above */ }
-    else if (!attempts.length) hist.append(h("p", { class: "muted small" }, "Your finished attempts will appear here, with score and weakest domain."));
     else {
-      const rows = attempts.slice().sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0)).slice(0, 15);
-      hist.append(h("div", { class: "table-wrap" }, h("table", { class: "history" },
-        h("thead", null, h("tr", null, ["Date", "Bank", "Mode", "Items", "Score", "Result", "Weakest"].map((t) => h("th", { text: t })))),
-        h("tbody", null, rows.map((a) => h("tr", null,
-          h("td", { class: "mono", text: new Date(a.finishedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }),
-          h("td", { text: a.bankTitle }),
-          h("td", { text: a.mode }),
-          h("td", { class: "mono", text: String(a.total) }),
-          h("td", { class: "mono", text: String(a.score) }),
-          h("td", null, h("span", { class: "pill " + (a.score >= a.passing ? "ok" : "bad"), text: a.score >= a.passing ? "Pass" : "Fail" })),
-          h("td", { class: "mono", text: a.weakest || "—" })))))));
+      hist.append(h("p", { class: "muted small", text: dbState === "ready" ? "Every finished attempt is kept in your Claude account." : "Every finished attempt is kept in this browser on this device." }));
+      if (!attempts.length) hist.append(h("p", { class: "muted small" }, "Your finished attempts will appear here, with score, time and results by domain. You can open any of them again to review the answers."));
+      else {
+        const all = attempts.slice().sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0));
+        const avg = (xs) => (xs.length ? Math.round(xs.reduce((t, x) => t + x, 0) / xs.length) : 0);
+        const stat = (label, value) => h("div", null, h("div", { class: "label", text: label }), h("b", { class: "mono", text: value }));
+        const exams = all.filter((a) => a.mode === "exam");
+        hist.append(h("div", { class: "stats" },
+          stat("Attempts", String(all.length)),
+          stat("Best score", String(Math.max.apply(null, all.map((a) => a.score || 0)))),
+          stat("Average of the last 3", String(avg(all.slice(0, 3).map((a) => a.score || 0)))),
+          exams.length ? stat("Latest in Exam mode", String(exams[0].score)) : null));
+        const recent = all.slice(0, 5), doms = {};
+        recent.forEach((a) => Object.entries(a.byDomain || {}).forEach(([d, v]) => { (doms[d] = doms[d] || []).push(v); }));
+        if (Object.keys(doms).length) hist.append(
+          h("div", { class: "label", style: "margin-top:6px" }, "By domain, " + (recent.length === 1 ? "latest attempt" : "last " + recent.length + " attempts")),
+          h("div", { style: "display:flex;flex-direction:column;gap:8px;margin-bottom:10px" }, Object.entries(doms).sort().map(([d, vs]) => {
+            const p = avg(vs) / 100;
+            return h("div", { class: "dom-row" },
+              h("span", { class: "mono", text: d }),
+              h("span", { text: domainName(d) }),
+              h("div", { class: "bar" }, h("span", { style: "width:" + Math.round(p * 100) + "%;background:" + (p >= 0.85 ? "var(--ok)" : p >= 0.7 ? "var(--warn)" : "var(--bad)") })),
+              h("span", { class: "mono small", style: "text-align:right", text: Math.round(p * 100) + " %" }));
+          })));
+        const rows = histAll ? all : all.slice(0, 10);
+        // one card for each attempt: it reads well on a phone, and the buttons are always in view
+        hist.append(h("div", null, rows.map((a) => {
+          const canOpen = !!(a.detail || (a.id && storeHas(DETAIL_PREFIX + a.id)));
+          const del = h("button", { type: "button", class: "quiet", onclick: () => { if (del.dataset.sure) deleteAttempt(a); else { del.dataset.sure = "1"; del.textContent = "Confirm delete"; del.className = "danger"; } } }, "Delete");
+          const facts = [fmtWhen(a.finishedAt, true), a.mode === "exam" ? "Exam" : "Practice", (typeof a.answered === "number" ? a.answered + " of " : "") + a.total + " answered", a.durationMs ? "time " + fmtTime(a.durationMs) : null, a.weakest ? "weakest " + a.weakest : null].filter(Boolean);
+          return h("div", { class: "attempt-card hist-card" },
+            h("div", null,
+              h("div", { class: "row" }, h("strong", { class: "mono", text: String(a.score) }), h("span", { class: "pill " + (a.score >= a.passing ? "ok" : "bad"), text: a.score >= a.passing ? "Pass" : "Fail" }), h("span", { text: a.bankTitle })),
+              h("div", { class: "small muted", text: facts.join(" · ") })),
+            h("div", { class: "row" }, canOpen ? h("button", { type: "button", class: "secondary", onclick: () => openAttempt(a) }, "Review") : null, del));
+        })));
+        hist.append(h("div", { class: "row", style: "margin-top:8px" },
+          all.length > 10 ? h("button", { type: "button", class: "quiet", onclick: () => { histAll = !histAll; renderStart(); } }, histAll ? "Show the latest 10" : "Show all " + all.length) : null,
+          h("button", { type: "button", class: "secondary", onclick: () => copyHistory(all) }, "Copy history for Claude"),
+          canSave() ? h("button", { type: "button", class: "quiet", onclick: () => saveFile("gh600-history-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(all.map((a) => Object.assign({}, a, { detail: undefined })), null, 2)) }, "Download history (.json)") : null),
+          h("p", { id: "histMsg", class: "small muted", role: "status" }));
+      }
     }
     main.append(hist);
 
@@ -864,15 +1023,14 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
 
   // ---------- rendering: lessons ----------
   function lessonList() { return nuggets().filter((n) => !lesson.unit || unitKey(n) === lesson.unit); }
-  function openLearn(unit, idx) { lesson = { unit: unit || "", idx: idx || 0 }; session = null; storeSet(SESSION_KEY, null); view = "learn"; clearInterval(timerHandle); $("sbTimer").hidden = true; render(); window.scrollTo(0, 0); }
-  function backToLesson() { const l = session.fromLesson; session = null; storeSet(SESSION_KEY, null); lesson = { unit: l.unit, idx: l.idx }; view = "learn"; clearInterval(timerHandle); $("sbTimer").hidden = true; render(); window.scrollTo(0, 0); }
+  function openLearn(unit, idx) { lesson = { unit: unit || "", idx: idx || 0 }; session = null; view = "learn"; clearInterval(timerHandle); $("sbTimer").hidden = true; render(); window.scrollTo(0, 0); }
+  function backToLesson() { const l = session.fromLesson; session = null; lesson = { unit: l.unit, idx: l.idx }; view = "learn"; clearInterval(timerHandle); $("sbTimer").hidden = true; render(); window.scrollTo(0, 0); }
   function testNugget(n) {
     const linked = questionsFor(n.id), coreOnes = linked.filter((q) => coreFor(q, n.id));
     const ids = (coreOnes.length ? coreOnes : linked).map((q) => q.id);
     if (!ids.length) return;
     const back = { unit: lesson.unit, idx: lesson.idx };
-    startExam(Object.assign({}, cfg, { mode: "practice", shuffleQ: false, unit: "", types: "all", nugget: n.id }), ids);
-    if (session) { session.fromLesson = back; persist(); render(); }
+    startExam(Object.assign({}, cfg, { mode: "practice", shuffleQ: false, unit: "", types: "all", nugget: n.id }), ids, { fromLesson: back, ephemeral: true });
   }
   function nuggetPrompt(n) {
     const mod = (bank.modules || {})[n.module] || {};
@@ -1272,7 +1430,7 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
     const r = session.results;
     const pass = r.score >= r.passing;
     const summary = h("section", { class: "panel", "aria-labelledby": "resH" },
-      h("h2", { id: "resH" }, session.timeUp ? "Time is up. Your results" : "Your results"),
+      h("h2", { id: "resH" }, session.fromHistory ? "Attempt of " + fmtWhen(session.finishedAt, true) : session.timeUp ? "Time is up. Your results" : "Your results"),
       h("div", { class: "score" },
         h("div", null, h("div", { class: "label" }, "Score"), h("div", { class: "big", text: String(r.score) }), h("div", { class: "small muted", text: "of 1000 · pass mark " + r.passing })),
         h("span", { class: "pill " + (pass ? "ok" : "bad"), style: "font-size:1rem;padding:4px 14px", text: pass ? "Pass" : "Fail" }),
@@ -1293,7 +1451,7 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
         h("button", { type: "button", class: "secondary", onclick: () => copyForClaude(r) }, "Copy for Claude"),
         canSave() ? h("button", { type: "button", class: "quiet", onclick: () => saveFile(attemptName() + ".md", attemptMarkdown(r, false)) }, "Download report (.md)") : null,
         canSave() ? h("button", { type: "button", class: "quiet", onclick: () => saveFile(attemptName() + ".json", JSON.stringify(exportAttempt(r), null, 2)) }, "Download data (.json)") : null,
-        h("button", { type: "button", class: "quiet", onclick: () => { session = null; view = "start"; render(); } }, "New exam")),
+        h("button", { type: "button", class: "quiet", onclick: () => { session = null; view = "start"; render(); } }, session.fromHistory ? "Back to the start page" : "New exam")),
       h("p", { id: "copyMsg", class: "small muted", role: "status" })
     );
     main.append(summary);
@@ -1455,14 +1613,54 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
 
   // ---------- persistence of attempts (db) ----------
   async function saveAttempt() {
-    if (!session || !session.results || (!db && !standalone)) return;
+    if (!session || !session.results || session.ephemeral || session.fromHistory) return;
     const r = session.results;
     const weakest = Object.entries(r.byDomain).map(([d, v]) => [d, v.pts / v.n]).sort((a, b) => a[1] - b[1])[0];
-    const record = { bankTitle: session.bankTitle, mode: session.cfg.mode, total: r.total, score: r.score, passing: r.passing, pct: Math.round(r.pct * 1000) / 10, weakest: weakest ? weakest[0] : null, startedAt: session.startedAt, finishedAt: session.finishedAt,
+    const record = { id: session.id, bankTitle: session.bankTitle, bankSource: session.bankSource || "", bankSig: session.bankSig || "", mode: session.cfg.mode, total: r.total, answered: r.per.filter((x) => x.answered).length,
+        score: r.score, passing: r.passing, pct: Math.round(r.pct * 1000) / 10, weakest: weakest ? weakest[0] : null, startedAt: session.startedAt, finishedAt: session.finishedAt, durationMs: session.finishedAt - session.startedAt, timeUp: !!session.timeUp,
         byDomain: Object.fromEntries(Object.entries(r.byDomain).map(([d, v]) => [d, Math.round((v.pts / v.n) * 100)])),
         missed: r.per.filter((x) => x.pts < 1).map((x) => x.u.key) };
-    if (!db) { attempts = (storeGet(ATTEMPTS_KEY) || []).concat([record]).slice(-200); storeSet(ATTEMPTS_KEY, attempts); return; }
-    try { await db.collection("attempts").add(record); } catch { /* history is optional */ }
+    // what is needed to show the results screen of this attempt again
+    const detail = JSON.parse(JSON.stringify({ cfg: session.cfg, units: session.units, answers: session.answers, flags: session.flags || {}, first: session.first || {}, revealed: session.revealed || {}, time: session.time || {}, pausedMs: session.pausedMs || 0, pauses: session.pauses || 0 }));
+    if (db && dbState === "ready") {
+      try { await db.collection("attempts").doc(record.id).set(Object.assign({}, record, { detail })); return; } catch { /* fall back to this browser */ }
+    }
+    attempts = (storeGet(ATTEMPTS_KEY) || []).filter((a) => a.id !== record.id).concat([record]).slice(-200); storeSet(ATTEMPTS_KEY, attempts);
+    storeSet(DETAIL_PREFIX + record.id, detail);
+    const keep = new Set(attempts.slice(-40).map((a) => DETAIL_PREFIX + a.id));
+    storeKeys(DETAIL_PREFIX).forEach((k) => { if (!keep.has(k)) storeSet(k, null); });
+  }
+  async function openAttempt(a) {
+    const d = a.detail || (a.id ? storeGet(DETAIL_PREFIX + a.id) : null);
+    if (!d || !Array.isArray(d.units)) { startNotice("Only the summary of that attempt was kept, not its answers."); return; }
+    const b = await bankFor({ bankSig: a.bankSig, bankSource: a.bankSource, units: d.units });
+    if (!b || (b !== bank && !setBank(b, a.bankSource || "saved copy"))) { startNotice("The question bank of that attempt (" + (a.bankTitle || "unknown") + ") isn't available here. Load its .json file, then open the attempt again."); return; }
+    clearInterval(timerHandle);
+    session = Object.assign(JSON.parse(JSON.stringify(d)), { id: a.id, bankTitle: a.bankTitle, bankSig: a.bankSig, bankSource: a.bankSource, bank, locked: {}, idx: 0,
+      startedAt: a.startedAt, finishedAt: a.finishedAt, timeUp: !!a.timeUp, finished: true, fromHistory: true });
+    hydrateUnits(); session.results = computeResults();
+    resultFilter = "wrong"; view = "results"; render(); window.scrollTo(0, 0);
+  }
+  function deleteAttempt(a) {
+    attempts = attempts.filter((x) => x !== a);
+    if (db && dbState === "ready" && a.id) db.collection("attempts").doc(a.id).delete().catch(() => {});
+    else { storeSet(ATTEMPTS_KEY, attempts); if (a.id) storeSet(DETAIL_PREFIX + a.id, null); }
+    renderStart();
+  }
+  function historyMarkdown(all) {
+    const doms = [...new Set(all.flatMap((a) => Object.keys(a.byDomain || {})))].sort();
+    const L = ["I'm preparing for the GitHub GH-600 exam (Developing in Agentic AI Systems). This is the history of my attempts in the Exam Room, newest first. Tell me where I'm improving, which domains stay weak, and what I should study next.", "",
+      "| Finished (UTC) | Bank | Mode | Items | Score | Result | Time | " + doms.join(" | ") + " |", "|---|---|---|---|---|---|---|" + doms.map(() => "---|").join("")];
+    all.forEach((a) => L.push("| " + new Date(a.finishedAt).toISOString().slice(0, 16).replace("T", " ") + " | " + a.bankTitle + " | " + a.mode + " | " + a.total + " | " + a.score + " | " + (a.score >= a.passing ? "Pass" : "Fail") + " | " + (a.durationMs ? fmtTime(a.durationMs) : "—") + " | " + doms.map((d) => (a.byDomain && d in a.byDomain ? a.byDomain[d] + " %" : "—")).join(" | ") + " |"));
+    const miss = {}; all.forEach((a) => (a.missed || []).forEach((k) => { miss[k] = (miss[k] || 0) + 1; }));
+    const rep = Object.entries(miss).filter(([, n]) => n > 1).sort((x, y) => y[1] - x[1]).slice(0, 40);
+    if (rep.length) L.push("", "Questions that I missed in more than one attempt:", ...rep.map(([k, n]) => "- `" + k + "`: " + n + " times"));
+    return L.join("\n");
+  }
+  function copyHistory(all) {
+    const text = historyMarkdown(all), msg = $("histMsg");
+    const done = () => { msg.textContent = "Copied. Paste it into a Claude chat."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, msg)); else fallbackCopy(text, msg);
   }
 
   // ---------- action bar ----------
@@ -1478,13 +1676,14 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
     if (!session || session.finished) return;
     const old = document.getElementById("quitMenu"); if (old) { old.remove(); return; }
     const menu = h("div", { class: "notice info", id: "quitMenu", role: "dialog", "aria-label": "Leave this attempt" },
-      h("p", { style: "margin:0 0 8px" }, h("strong", null, "Leave this attempt?")),
+      h("p", { style: "margin:0 0 4px" }, h("strong", null, "Leave this attempt?")),
+      h("p", { class: "small muted", style: "margin:0 0 8px" }, "Your answers are already saved. Save and exit stops the clock and returns to the start page, where you can resume."),
       h("div", { class: "row" },
         h("button", { type: "button", onclick: () => {
           if (!session.pausedAt) { trackTime(); session.enteredAt = null; session.pausedAt = Date.now(); }
-          persist(); leaveToStart("Attempt saved with the clock paused. Resume it from the box at the top of this page.");
+          persist(true); leaveToStart("Attempt saved with the clock stopped. Resume it from the list at the top of this page.");
         } }, "Save and exit"),
-        h("button", { type: "button", class: "danger", onclick: () => { storeSet(SESSION_KEY, null); leaveToStart("Attempt discarded. Nothing was saved."); } }, "Discard attempt"),
+        h("button", { type: "button", class: "danger", onclick: () => { dropAttempt(session.id); leaveToStart("Attempt discarded. Nothing was saved."); } }, "Discard attempt"),
         h("button", { type: "button", class: "quiet", onclick: () => menu.remove() }, "Cancel")));
     $("main").prepend(menu); menu.querySelector("button").focus(); window.scrollTo(0, 0);
   });
@@ -1500,6 +1699,7 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
 
   // ---------- boot ----------
   async function boot() {
+    migrateLegacy(); pruneCopies();
     try {
       const res = await fetch("questions.json", { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1516,10 +1716,16 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
       dl = dlNs;
       if (dbNs) {
         db = dbNs;
-        const t = setTimeout(() => { if (dbState === "pending") { dbState = "none"; if (view === "start") render(); } }, 10000);
+        const t = setTimeout(() => { if (dbState === "pending") { dbState = "none"; attempts = storeGet(ATTEMPTS_KEY) || []; if (view === "start") render(); } }, 10000);
         db.collection("attempts").onSnapshot((qs) => { clearTimeout(t); dbState = "ready"; attempts = qs.docs.map((d) => Object.assign({ id: d.id }, d.data())); if (view === "start") render(); },
-          () => { clearTimeout(t); dbState = "none"; if (view === "start") render(); });
-      } else { dbState = "none"; }
+          () => { clearTimeout(t); dbState = "none"; attempts = storeGet(ATTEMPTS_KEY) || []; if (view === "start") render(); });
+        // unfinished attempts kept in the account: subscribed once, shown on the start page
+        db.collection("sessions").onSnapshot((qs) => {
+          cloudSessions = Object.fromEntries(qs.docs.map((d) => [d.id, d.data()]));
+          if (!cloudSeeded && !qs.metadata.fromCache) { cloudSeeded = true; setTimeout(seedCloud, 0); }
+          if (view === "start") render();
+        }, () => { cloudOff = true; if (view === "start") render(); });
+      } else { dbState = "none"; attempts = storeGet(ATTEMPTS_KEY) || []; }
       if (view === "start") render();
     } else { dbState = "local"; attempts = storeGet(ATTEMPTS_KEY) || []; render(); }
   }
