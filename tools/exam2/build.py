@@ -58,6 +58,13 @@ for mod in (d1, d2, d3, d4, d5, d6):
     for q in mod.QUESTIONS: add_why(q)
 add_why(case.CASE)
 
+import lessongen
+from lessons import SPEC
+from why import WHY
+_all = [q for m in (d1, d2, d3, d4, d5, d6) for q in m.QUESTIONS] + [case.CASE]
+NUGGETS, LINK = lessongen.build(_all, SPEC, WHY, learn)
+lessongen.attach(_all, LINK)
+
 # Interleave the domains so that a fixed-order run doesn't group them; the case study closes the exam.
 pools = [list(m.QUESTIONS) for m in (d2, d1, d5, d4, d6, d3)]
 order = []
@@ -89,13 +96,14 @@ CONFLICTS = [
 ]
 
 bank = {
-    "title": "GH-600 · Full exam 2 · 60 questions",
+    "title": "GH-600 · Full exam 2 · 60 questions and %d lessons" % len(NUGGETS),
     "version": 1,
     "author": "Claude. Questions follow the Microsoft Learn modules for GH-600; answers checked against the GitHub Docs source of 27 November 2026. Not reviewed by an independent expert.",
     "passingScore": 700,
     "durationMinutes": 120,
     "domains": DOMAINS,
     "modules": {k: {"title": v[1], "url": "https://learn.microsoft.com/en-us/training/modules/" + v[0] + "/", "units": UNIT_TITLES[k]} for k, v in M.items()},
+    "nuggets": NUGGETS,
     "conflicts": CONFLICTS,
     "questions": questions,
 }

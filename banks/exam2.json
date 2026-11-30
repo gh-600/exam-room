@@ -1,5 +1,5 @@
 {
- "title": "GH-600 · Full exam 2 · 60 questions",
+ "title": "GH-600 · Full exam 2 · 60 questions and 56 lessons",
  "version": 1,
  "author": "Claude. Questions follow the Microsoft Learn modules for GH-600; answers checked against the GitHub Docs source of 27 November 2026. Not reviewed by an independent expert.",
  "passingScore": 700,
@@ -82,6 +82,812 @@
    }
   }
  },
+ "nuggets": [
+  {
+   "id": "M1-U3-C1",
+   "module": "M1",
+   "unit": "U3",
+   "domain": "D1",
+   "skill": "Configure an agent to output a structured plan",
+   "status": "learn-only",
+   "title": "A reviewable plan states its scope, its success criteria and a rollback or escalation path",
+   "body": "A plan is a structured, reviewable artifact, not a hidden internal state. It becomes reviewable when it states the scope, the success criteria and a rollback or escalation path. The pull request template of the next module has a field for each of them.\n\n**Remember:** A reviewable plan states scope, success criteria, and a rollback or escalation path.",
+   "watch": "A list of steps alone is not a reviewable plan: nobody can tell when it has worked or what happens if it fails.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/foundations-agentic-ai/3-explain-agent-lifecycle-plan-act-evaluate",
+   "sources": []
+  },
+  {
+   "id": "M1-U3-C2",
+   "module": "M1",
+   "unit": "U3",
+   "domain": "D4",
+   "skill": "Identify qualitative and quantitative evaluation signals to evaluate agents",
+   "status": "learn-only",
+   "title": "Evaluation signals come from the system and from reviewers, never from the agent's confidence",
+   "body": "The module names three groups of signals: workflow runs and status checks, code review feedback, and security signals. The first and the third are measured by the system, and review feedback is a judgment by a person. What is never a signal is the agent's own account of its work.\n\n**Remember:** Signals come from the system and from reviewers: checks, review feedback, security results. Never from the agent's confidence.",
+   "watch": "An agent that reports high confidence has produced an opinion, not evidence.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/foundations-agentic-ai/3-explain-agent-lifecycle-plan-act-evaluate",
+   "sources": []
+  },
+  {
+   "id": "M1-U5-C1",
+   "module": "M1",
+   "unit": "U5",
+   "domain": "D1",
+   "skill": "Identify and mitigate common anti-patterns in agents",
+   "status": "learn-only",
+   "title": "Each agent anti-pattern has its own GitHub mitigation",
+   "body": "The module maps each anti-pattern to GitHub controls. Over-permissioned agents are answered with a least-privilege token and environments. Blind trust in automation is answered by combining checks with CODEOWNERS, required reviews and risk-based approvals. Planless execution is answered with a plan section in the pull request template. Longer log retention mitigates none of the three.\n\n**Remember:** Over-permissioned → least privilege and environments. Blind trust → reviews next to checks. Planless → plan section in the template.",
+   "watch": "Mixing them up: more reviewers do not fix a missing plan, and a plan does not fix an over-permissioned token.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/foundations-agentic-ai/5-identify-risks-traceability",
+   "sources": []
+  },
+  {
+   "id": "M2-U2-C1",
+   "module": "M2",
+   "unit": "U2",
+   "domain": "D1",
+   "skill": "Identify steps for agents to perform",
+   "status": "learn-only",
+   "title": "An agent scoped to implementation is done when it opens the pull request",
+   "body": "An agent that is scoped to implementation proposes, and humans and policy accept. Its work ends when the pull request is open with a plan and the signals by which success will be judged. Merging, approving and deploying are later stages with their own controls.\n\n**Remember:** Scoped to implementation: the agent's last step is the pull request. Agents propose; humans and policy accept.",
+   "watch": "Merging, deploying or approving are acceptance steps for humans and policy, not the agent's last step.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/2-agent-responsibilities",
+   "sources": []
+  },
+  {
+   "id": "M2-U3-C1",
+   "module": "M2",
+   "unit": "U3",
+   "domain": "D1",
+   "skill": "Define inputs, outputs, and success criteria for agents",
+   "status": "learn-only",
+   "title": "A task contract has inputs, outputs and success criteria, and constraints are inputs",
+   "body": "A task contract has three parts. Inputs are what the agent needs: the context of the issue, the constraints and the boundaries. Outputs are what the agent produces: the plan, the pull request and the evidence. Success criteria say how the result is evaluated. Constraints belong to the inputs, which is the item that is easiest to misplace.\n\n**Remember:** Inputs = context, constraints, boundaries. Outputs = plan, pull request, evidence. Success criteria = how the result is evaluated.",
+   "watch": "Constraints read like acceptance conditions, but they are given to the agent with the task, so they belong to the inputs.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/3-inputs-outputs-success-criteria",
+   "sources": []
+  },
+  {
+   "id": "M2-U3-C2",
+   "module": "M2",
+   "unit": "U3",
+   "domain": "D4",
+   "skill": "Generate evaluation signals by using automated scanning tools",
+   "status": "confirmed",
+   "title": "A CodeQL job needs `contents: read` and `security-events: write`, then `init` and `analyze`",
+   "body": "The module shows this job as the way to turn a success criterion into a signal that the platform can require. The job reads the code and writes security events, and nothing else. Because a `permissions` block is present, every permission that is not listed is `none`.\n\n**Remember:** CodeQL job: `contents: read`, `security-events: write`, then `init` and `analyze`.",
+   "watch": "`upload-sarif` is for results of another tool; CodeQL uploads in `analyze`.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/3-inputs-outputs-success-criteria",
+   "sources": [
+    "https://docs.github.com/en/code-security/reference/code-scanning/troubleshoot-analysis-errors/resource-not-accessible"
+   ],
+   "depth": "- Uploading code scanning results for a branch usually requires the `security-events: write` scope."
+  },
+  {
+   "id": "M2-U4-C1",
+   "module": "M2",
+   "unit": "U4",
+   "domain": "D1",
+   "skill": "Prevent agent action until the agent checked and approved",
+   "status": "learn-only",
+   "title": "Both plan-first and plan-plus-execution validate before merge; handoffs and tool gating enforce the planning boundary",
+   "body": "The two workflows differ in when code is generated, not in whether it is validated. In both, nothing merges before the checks and the reviews pass. The boundary between planning and execution is enforced with capability limits: read-only planning agents, an explicit handoff, tool gating in orchestrators, and plan modes that pause before changes are applied.\n\n**Remember:** Both workflows validate before merge. Handoffs and tool gating enforce the planning boundary.",
+   "watch": "Plan and execution in one pull request is often misread as \"no validation\". Validation still happens before the merge.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/4-plan-reason-execution",
+   "sources": []
+  },
+  {
+   "id": "M2-U4-C2",
+   "module": "M2",
+   "unit": "U4",
+   "domain": "D1",
+   "skill": "Configure agent planning to be distinct from agent execution",
+   "status": "learn-only",
+   "title": "Low-risk, reversible work can keep plan and execution in one pull request",
+   "body": "Both workflows are reviewed before the merge. They differ in when code may be generated. For low-risk, easily reversible changes for which speed and iteration matter, the plan and the code can be in the same pull request, with the required checks and the reviews kept. Plan-first is reserved for high-risk work such as the authentication module.\n\n**Remember:** Low risk and reversible → plan and execution in one pull request, checks and reviews unchanged.",
+   "watch": "Plan-first is not always safer to recommend: for low-risk, reversible work it only adds delay.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/4-plan-reason-execution",
+   "sources": []
+  },
+  {
+   "id": "M2-U5-C1",
+   "module": "M2",
+   "unit": "U5",
+   "domain": "D1",
+   "skill": "Validate agent plans",
+   "status": "learn-only",
+   "title": "A pull request template sets an expectation; a required status check makes it a guarantee",
+   "body": "A template asks for a plan, and a required status check enforces it. A workflow that fails when the plan is missing, selected as a required check in the ruleset, means that the pull request cannot be merged until the plan exists.\n\n**Remember:** Template = expectation. Required status check = guarantee.",
+   "watch": "Templates, instructions and reminders all look like controls. Only a required check blocks the merge.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/5-pull-request-governance-controls",
+   "sources": []
+  },
+  {
+   "id": "M2-U6-C1",
+   "module": "M2",
+   "unit": "U6",
+   "domain": "D1",
+   "skill": "Configure human intervention for autonomous agents without slowing delivery",
+   "status": "confirmed",
+   "title": "Auto-merge removes the wait on low-risk changes without removing a gate",
+   "body": "Human intervention belongs at decision points, not at every step. For low-risk paths such as `docs/`, the module's autonomy model automates the merge once the required checks pass. Auto-merge does exactly that, and it keeps the control: the pull request is merged only after every requirement of the ruleset is met.\n\n**Remember:** Low-risk changes: let auto-merge wait for the required checks. Keep people for the decisions that carry risk.",
+   "watch": "A bypass list or removing a required check also removes the wait, and the control with it.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/6-reliable-workflows",
+   "sources": [
+    "https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/automatically-merging-a-pull-request"
+   ],
+   "depth": "- \"Auto-merge merges a pull request automatically after all required reviews and status checks pass.\""
+  },
+  {
+   "id": "M2-U6-C2",
+   "module": "M2",
+   "unit": "U6",
+   "domain": "D2",
+   "skill": "Configure an agent to be invoked in a CI workflow",
+   "status": "confirmed",
+   "title": "`github` holds the event and the run, `vars` holds managed configuration, `env` holds workflow variables",
+   "body": "Each context has one purpose. `github` answers what triggered the run and is used for runtime decisions such as defensive gating. `vars` holds configuration that is managed centrally and reused. `env` holds the variables that the workflow itself defines. `secrets` is for sensitive values, and none of the three values is one.\n\n**Remember:** `github` = the event and the run. `vars` = managed configuration. `env` = variables set in the workflow.",
+   "watch": "Configuration that admins manage outside the workflow file comes from `vars`, not from `env`.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/6-reliable-workflows",
+   "sources": [
+    "https://docs.github.com/en/actions/reference/workflows-and-actions/contexts"
+   ],
+   "depth": "- \"Contains variables set at the repository, organization, or environment levels.\""
+  },
+  {
+   "id": "M2-U7-C1",
+   "module": "M2",
+   "unit": "U7",
+   "domain": "D1",
+   "skill": "Configure agent to produce inspectable artifacts within standard development tooling",
+   "status": "confirmed",
+   "title": "Jobs share evidence through artifacts: upload where it is produced, download where it is reviewed",
+   "body": "Evidence is uploaded where it is produced and downloaded where it is reviewed or deployed. The artifact is tied to the workflow run, so a reviewer can still open it after the run, and nothing generated is committed to the repository. A job output would carry only a string, not the files.\n\n**Remember:** Upload artifacts where they are produced. Download them where they are reviewed.",
+   "watch": "Jobs run on different runners, so a file written by one job is not on the disk of the next one.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/7-agent-operations-controls",
+   "sources": [
+    "https://docs.github.com/en/actions/tutorials/store-and-share-data"
+   ],
+   "depth": "- \"You can use the `upload-artifact` and `download-artifact` actions to share data between jobs in a workflow.\""
+  },
+  {
+   "id": "M2-U7-C2",
+   "module": "M2",
+   "unit": "U7",
+   "domain": "D2",
+   "skill": "Identify required tools",
+   "status": "confirmed",
+   "title": "A custom agent needs the `agent` tool to delegate to another custom agent",
+   "body": "The `tools` property is the capability boundary of an agent, and delegation is a capability of its own. To hand work to another custom agent, the planner needs the `agent` tool alias. The planner stays read-only for files, because `edit` and `execute` are still absent from the list.\n\n**Remember:** Delegation needs the `agent` tool. Keep `edit` and `execute` away from planning agents.",
+   "watch": "The name of the other agent looks like a tool name, but unrecognized tool names are ignored.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/7-agent-operations-controls",
+   "sources": [
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration"
+   ],
+   "depth": "- The reference lists the tool aliases for custom agents. `agent` allows a different custom agent to be invoked to accomplish a task, `execute` runs a command in the shell, and `edit` allows file edits. All unrecognized tool names are ignored."
+  },
+  {
+   "id": "M2-U7-C3",
+   "module": "M2",
+   "unit": "U7",
+   "domain": "D2",
+   "skill": "Configure agent tools",
+   "status": "confirmed",
+   "title": "`tools` omitted means all tools, `tools: []` means none, and a list means only those tools",
+   "body": "The `tools` list filters the tools that an agent gets, both the built-in ones and the ones from MCP servers. No list means every tool, an empty list means no tool, and a specific list means only the named tools. Because an omitted property is the widest setting, an allowlist is the safer default for an agent profile.\n\n**Remember:** `tools` omitted = all tools. `tools: []` = none. A list = only those tools, with `server/tool` for MCP tools.",
+   "watch": "An omitted `tools` property is the widest setting, not a safe default.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/7-agent-operations-controls",
+   "sources": [
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration"
+   ],
+   "depth": "- \"If no tools are specified, all available tools are enabled\"\n- \"Tool names from specific MCP servers can be prefixed with the server name followed by a `/`.\"\n- \"All unrecognized tool names are ignored\""
+  },
+  {
+   "id": "M2-U7-C4",
+   "module": "M2",
+   "unit": "U7",
+   "domain": "D2",
+   "skill": "Implement rollbacks",
+   "status": "learn-only",
+   "title": "Deploy explicit references, such as a commit SHA or a tag, never the latest state of a branch",
+   "body": "`ref: main` checks out the latest commit of the branch at the moment the job starts, which can be later than the commit that was approved. The rollback-safe pattern is to operate on explicit references. A commit SHA or a tag identifies exactly what is deployed, and rolling back means deploying the previous reference.\n\n**Remember:** Deploy explicit references, a commit SHA or a tag, never \"latest on a branch\".",
+   "watch": "`ref: main` deploys whatever is on the branch when the job runs, not what was reviewed.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/7-agent-operations-controls",
+   "sources": []
+  },
+  {
+   "id": "M3-U3-C1",
+   "module": "M3",
+   "unit": "U3",
+   "domain": "D2",
+   "skill": "Configure the MCP registries",
+   "status": "learn-only",
+   "title": "An MCP registry rollout runs: registry, policy with the registry URL, discovery in the client, use",
+   "body": "The registry must exist before its URL can be entered in the policy, and the policy must be in place before a client can discover the approved servers. The developer then enables a server, and only after that can the agent use its tools. **Allow all** removes the restriction, and manual configuration is the unmanaged discovery that a registry replaces.\n\n**Remember:** Registry → policy with the registry URL and Registry only → discovery in the client → use.",
+   "watch": "**Allow all** does not help clients read the registry; it removes the restriction.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/3-model-context-protocol-servers-registries-allow-lists",
+   "sources": []
+  },
+  {
+   "id": "M3-U3-C2",
+   "module": "M3",
+   "unit": "U3",
+   "domain": "D2",
+   "skill": "Configure a GitHub remote MCP server",
+   "status": "confirmed",
+   "title": "The built-in GitHub MCP server of the cloud agent is read-only on the current repository",
+   "body": "The GitHub MCP server is built into the cloud agent. By default it connects with a specially scoped token that has read-only access to the current repository. To reach data outside that repository, you configure the server with a personal access token that has wider access, or with a GitHub App. GitHub recommends a fine-grained token that is limited to read-only permissions on the repositories that the agent needs.\n\n**Remember:** Built-in GitHub MCP server = read-only on the current repository. Wider access = `COPILOT_MCP_GITHUB_PERSONAL_ACCESS_TOKEN` or a GitHub App.",
+   "watch": "Wider access needs a token in `COPILOT_MCP_GITHUB_PERSONAL_ACCESS_TOKEN` or a GitHub App, not an Actions secret.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/3-model-context-protocol-servers-registries-allow-lists",
+   "sources": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers"
+   ],
+   "depth": "- The GitHub MCP server is enabled by default and connects to GitHub with a specially scoped token that only has read-only access to the current repository. To allow Copilot to access data outside the current repository, you can configure a personal access token with wider access or a GitHub App. For a personal access token, you add a secret called `COPILOT_MCP_GITHUB_PERSONAL_ACCESS_TOKEN`."
+  },
+  {
+   "id": "M3-U3-C3",
+   "module": "M3",
+   "unit": "U3",
+   "domain": "D2",
+   "skill": "Configure MCP allow lists",
+   "status": "confirmed",
+   "title": "MCP registry enforcement covers the IDEs and Copilot CLI, not the cloud agent",
+   "body": "The registry policy governs the Copilot clients that developers use: the IDEs and Copilot CLI. The cloud agent takes its MCP servers from the MCP configuration of the repository, which a repository administrator maintains, and the registry policy is not enforced there. To govern those servers, control who administers the repository and review the MCP configuration and the agent profiles.\n\n**Remember:** Registry only covers the IDEs and Copilot CLI. The cloud agent's MCP servers come from the repository's MCP configuration.",
+   "watch": "The cloud agent takes its MCP servers from the repository's MCP configuration, so **Registry only** does not reach it.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/3-model-context-protocol-servers-registries-allow-lists",
+   "sources": [
+    "https://docs.github.com/en/copilot/reference/enterprise-administrators/mcp-private-registry-enforcement",
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers"
+   ],
+   "depth": "- The reference lists the surfaces on which MCP private registry features are supported. Registry display and allowlist enforcement are supported in Copilot CLI and in the IDEs (VS Code, Visual Studio, JetBrains, Eclipse, Xcode). Both are marked as not supported for Copilot cloud agent. Enforcement applies to both remote and local MCP servers.\n- As a repository administrator, you can configure MCP servers for use within your repository."
+  },
+  {
+   "id": "M3-U4-C1",
+   "module": "M3",
+   "unit": "U4",
+   "domain": "D2",
+   "skill": "Configure an agent to be invoked in a CI workflow",
+   "status": "confirmed",
+   "title": "In CI, Copilot CLI runs a custom agent with `--agent`, a prompt with `-p`, and `--no-ask-user`",
+   "body": "To run an agent as part of CI, you invoke it inside a workflow, and the workflow becomes the execution boundary. In a job, nobody can answer a question, so the prompt is passed with `-p` and the agent is told not to ask with `--no-ask-user`. `--agent` runs the task with the custom agent's profile, and therefore with its tools.\n\n**Remember:** Agent in CI: `--agent NAME`, `-p \"PROMPT\"`, `--no-ask-user`.",
+   "watch": "Without `--no-ask-user`, an agent that asks a question has nobody to answer it in a workflow.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/4-execution-context-boundaries",
+   "sources": [
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference"
+   ],
+   "depth": "- \"Execute a prompt in non-interactive mode.\"\n- \"Prevent the agent from pausing to seek additional user input.\""
+  },
+  {
+   "id": "M3-U4-C2",
+   "module": "M3",
+   "unit": "U4",
+   "domain": "D2",
+   "skill": "Configure an agent's scope to a specific repository",
+   "status": "confirmed",
+   "title": "The cloud agent is limited to some repositories through Repository access in the organization settings",
+   "body": "Repository scope is the first boundary of an agent's execution context. By default, the cloud agent is available in all repositories of an organization in which it is enabled. An organization owner narrows this with the \"Repository access\" control. In a repository where the agent is available, any user who has access to Copilot and write permission can delegate work to it.\n\n**Remember:** Scope the cloud agent with Repository access → Selected repositories in the organization settings.",
+   "watch": "Custom instructions or a ruleset do not decide where the agent can work.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/4-execution-context-boundaries",
+   "sources": [
+    "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/manage-copilot-in-the-cloud"
+   ],
+   "depth": "- \"Use the \"Repository access\" control to define which repositories allow the agent.\"\n- By default, the cloud agent is available in all repositories in an organization where it is enabled. An organization owner can block the agent from being used in some or all repositories, for example by choosing \"Selected repositories\"."
+  },
+  {
+   "id": "M3-U4-C3",
+   "module": "M3",
+   "unit": "U4",
+   "domain": "D2",
+   "skill": "Configure an agent to use branch-based scope",
+   "status": "confirmed",
+   "title": "You choose the base branch of an agent task when you delegate it",
+   "body": "Branch-based scope is set by the system that runs the agent, not by the agent's own configuration. When you delegate a task, you can select the base branch. The agent then creates its working branch from that branch and opens a pull request that targets it. From the GitHub CLI, the option is `--base`.\n\n**Remember:** Base branch for an agent task: select it when you delegate. In the CLI, `gh agent-task create … --base BRANCH`.",
+   "watch": "A custom agent profile does not control the branch; the CLI takes `--base`.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/4-execution-context-boundaries",
+   "sources": [
+    "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-from-cli"
+   ],
+   "depth": "- \"Choose a base branch, instead of using the repository's default branch (`--base`)\""
+  },
+  {
+   "id": "M3-U4-C4",
+   "module": "M3",
+   "unit": "U4",
+   "domain": "D2",
+   "skill": "Configure agent tool permissions",
+   "status": "learn-only",
+   "title": "An agentic workflow keeps read-only `permissions` and declares every write as a `safe-outputs` entry",
+   "body": "In a GitHub Agentic Workflow, the Markdown expresses the intent and the frontmatter defines the boundaries. The coding agent gets read-only tokens. A write action, such as creating an issue, is declared as a safe output: the agent proposes it, and a separate gated step decides what is allowed and applies it.\n\n**Remember:** Agentic workflow: read-only `permissions`, and every write as a `safe-outputs` entry.",
+   "watch": "Granting write permissions to the agent job defeats the point of safe outputs.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/4-execution-context-boundaries",
+   "sources": []
+  },
+  {
+   "id": "M3-U5-C1",
+   "module": "M3",
+   "unit": "U5",
+   "domain": "D2",
+   "skill": "Implement error handling",
+   "status": "confirmed",
+   "title": "Agent steps should fail fast; `continue-on-error: true` turns an error into a silent continuation",
+   "body": "Error handling starts with failing fast. `continue-on-error: true` lets a job pass when the step fails, so the next step ran on a half-finished result. Without the setting, the default applies: the job stops at the failed step, and no partial change reaches a pull request.\n\n**Remember:** Agent steps must fail fast. `continue-on-error: true` turns an error into a silent continuation.",
+   "watch": "A green run after a failed agent step is not evidence of success.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/5-agent-execution-limits-protections",
+   "sources": [
+    "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax"
+   ],
+   "depth": "- \"Prevents a job from failing when a step fails. Set to `true` to allow a job to pass when this step fails.\""
+  },
+  {
+   "id": "M3-U5-C2",
+   "module": "M3",
+   "unit": "U5",
+   "domain": "D2",
+   "skill": "Implement retries",
+   "status": "learn-only",
+   "title": "A retry is bounded and still fails at the end; repeated failure escalates",
+   "body": "Retries are for temporary failures, such as network issues. They must be bounded, and the last attempt must still be able to fail. A retry loop that ends without an error after the final attempt reports success for a run that failed. Escalation to a person is the next stage, for failures that repeat.\n\n**Remember:** Transient failure → bounded retry that still fails at the end. Repeated failure → escalation.",
+   "watch": "A retry loop that ends green after every attempt failed hides the failure.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/5-agent-execution-limits-protections",
+   "sources": []
+  },
+  {
+   "id": "M3-U5-C3",
+   "module": "M3",
+   "unit": "U5",
+   "domain": "D2",
+   "skill": "Configure an agent to handle environment-specific constraints",
+   "status": "confirmed",
+   "title": "The cloud agent's environment comes from one job named `copilot-setup-steps` in `.github/workflows/copilot-setup-steps.yml`",
+   "body": "The cloud agent works in an ephemeral environment that is powered by GitHub Actions. The steps of the `copilot-setup-steps` job run before the agent starts, so the SDK and the packages are in place. The file name and the job name are fixed, the permissions are set as low as the steps allow, and the file must be on the default branch.\n\n**Remember:** `.github/workflows/copilot-setup-steps.yml`, one job named `copilot-setup-steps`, lowest permissions, default branch.",
+   "watch": "Another file name, another job name, or a file that is not on the default branch is not used.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/5-agent-execution-limits-protections",
+   "sources": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-environment"
+   ],
+   "depth": "- You customize Copilot's environment with a workflow file located at `.github/workflows/copilot-setup-steps.yml`. The file must contain a single `copilot-setup-steps` job, and its steps are executed before Copilot starts working. The example sets the permissions to the lowest that the steps need: `contents: read` if the steps clone the repository. The workflow won't trigger unless it is present on the default branch."
+  },
+  {
+   "id": "M4-U3-C1",
+   "module": "M4",
+   "unit": "U3",
+   "domain": "D5",
+   "skill": "Apply an orchestration pattern to coordinate multiple agents",
+   "status": "confirmed",
+   "title": "`workflow_run` fires on every completion, so gate on the conclusion of the upstream run",
+   "body": "Sequential orchestration is used when the output of one step must be validated before the next step proceeds. `workflow_run` with `types: [completed]` starts the second workflow when the first one finishes, whatever its result. To continue only after success, the job needs a condition on the conclusion of the triggering run.\n\n**Remember:** `workflow_run` fires on every completion. Gate on `github.event.workflow_run.conclusion == 'success'`.",
+   "watch": "`types: [completed]` includes failed runs; without a condition, the next step runs after a failure.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/3-agent-orchestration-github-workflows",
+   "sources": [
+    "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows"
+   ],
+   "depth": "- \"A workflow run is triggered regardless of the conclusion of the previous workflow.\"\n- \"If you want to run a job or step based on the result of the triggering workflow, you can use a conditional with the `github.event.workflow_run.conclusion` property.\""
+  },
+  {
+   "id": "M4-U3-C2",
+   "module": "M4",
+   "unit": "U3",
+   "domain": "D5",
+   "skill": "Configure multi-agent workflows to produce artifacts suitable for review and audit",
+   "status": "learn-only",
+   "title": "Artifact coordination runs: a restricted agent, a structured artifact, a controlled step that writes",
+   "body": "Artifact-based coordination separates reasoning from writing. The agent runs with restricted permissions and produces a structured output as an artifact. A controlled step then applies only what the workflow allows. Direct agent-to-agent communication leaves no evidence, and write permissions for the agent remove the boundary.\n\n**Remember:** Restricted agent → structured artifact → controlled step that writes.",
+   "watch": "Letting the reasoning agent write directly removes the boundary between reasoning and writing.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/3-agent-orchestration-github-workflows",
+   "sources": []
+  },
+  {
+   "id": "M4-U4-C1",
+   "module": "M4",
+   "unit": "U4",
+   "domain": "D5",
+   "skill": "Add agents to existing multi-agent workflows",
+   "status": "learn-only",
+   "title": "A new agent gets its own role, paths, branch prefix and least-privilege workflow",
+   "body": "A new agent joins an existing system through the same isolation rules as the others: a narrow role, a scope that is limited by path, a dedicated branch, and a dedicated workflow or job with its own minimal permissions. Each of these prevents one kind of interference: overlapping changes, interleaved commits, or shared permissions.\n\n**Remember:** New agent: its own role, paths, branch prefix, and workflow with minimal permissions.",
+   "watch": "Reusing an existing agent's workflow or branch couples the two agents.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/4-execution-isolation-permissions-concurrency",
+   "sources": []
+  },
+  {
+   "id": "M4-U5-C1",
+   "module": "M4",
+   "unit": "U5",
+   "domain": "D5",
+   "skill": "Implement multi-agent recovery patterns, including rollback and human-in-the-loop",
+   "status": "learn-only",
+   "title": "When agents produce incompatible fixes, stop and escalate with what conflicted, what was tried and the options",
+   "body": "This is duplicate effort that ended in contradictory outputs. The module defines escalation thresholds so that automation stops before it creates instability: a pull request that conflicts twice after rebasing, a required check that fails twice with the same signature, or two agents that propose incompatible fixes to the same alert. The escalation includes a short report.\n\n**Remember:** Incompatible fixes for one alert → stop and escalate with what conflicted, what was attempted, and the options.",
+   "watch": "Picking one fix automatically, or letting the agents keep iterating, hides the conflict.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/5-conflict-resolution-github-arbitration",
+   "sources": []
+  },
+  {
+   "id": "M4-U6-C1",
+   "module": "M4",
+   "unit": "U6",
+   "domain": "D5",
+   "skill": "Document key decisions, handoffs, and outcomes across agents",
+   "status": "learn-only",
+   "title": "Decisions, rationale and the next owner go under Decisions and handoffs; runs and scans go under Evidence",
+   "body": "A standard structure keeps handoffs consistent across agents. The objective states the problem, the plan lists the steps, the evidence links the CI run, the scan outputs and the related issue or alert, the decisions and handoffs section records each decision with its rationale and the next owner, and the last section holds the risks and the rollback.\n\n**Remember:** Decision, rationale and next owner go in Decisions and handoffs. Runs and scans go in Evidence.",
+   "watch": "Evidence and decisions are different sections: a link to a run is not a decision.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/6-system-observability-evidence-workflows",
+   "sources": []
+  },
+  {
+   "id": "M4-U6-C2",
+   "module": "M4",
+   "unit": "U6",
+   "domain": "D5",
+   "skill": "Configure multi-agent workflows to produce artifacts suitable for review and audit",
+   "status": "learn-only",
+   "title": "Attribution needs a title prefix and a label per agent; evidence needs uploaded artifacts linked from the pull request",
+   "body": "As the number of agents grows, reviewers need to know which agent produced a change and what evidence supports it. Attribution comes from conventions: a title prefix, a label, and standard sections in the body. Evidence comes from artifacts that are uploaded by the workflow and linked from the pull request.\n\n**Remember:** Attribution: title prefix and label for each agent. Evidence: uploaded artifacts, linked from the pull request.",
+   "watch": "Console logs scroll away and expire; attribution in a comment is easy to miss.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/6-system-observability-evidence-workflows",
+   "sources": []
+  },
+  {
+   "id": "M4-U7-C1",
+   "module": "M4",
+   "unit": "U7",
+   "domain": "D5",
+   "skill": "Identify failed, partial, or stalled agent executions",
+   "status": "confirmed",
+   "title": "A stalled agent session is followed live with `gh agent-task view --log --follow`",
+   "body": "A stalled or long-running agent session is diagnosed from its session log. The GitHub CLI can stream that log while the agent works.\n\n**Remember:** Stalled agent session → `gh agent-task view … --log --follow`.",
+   "watch": "Restarting the task before reading the log throws away the evidence of why it stalled.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/7-scale-failure-recovery",
+   "sources": [
+    "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-from-cli"
+   ],
+   "depth": "- \"To view the session logs, add the `--log` option. Optionally, use the `--follow` option to stream live logs as the agent works.\""
+  },
+  {
+   "id": "M4-U7-C2",
+   "module": "M4",
+   "unit": "U7",
+   "domain": "D5",
+   "skill": "Identify failed, partial, or stalled agent executions",
+   "status": "learn-only",
+   "title": "A pull request without evidence or validation is a partial execution",
+   "body": "The module lists four failure modes of coordination. Partial execution is a pull request that exists without evidence or validation. A stalled workflow has checks that fail repeatedly or approvals that never arrive. Conflicting outputs are competing pull requests, and flapping is repeated reruns that do not converge.\n\n**Remember:** Pull request without evidence or validation = partial execution.",
+   "watch": "An open pull request looks like progress, but without evidence the work is not done.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/7-scale-failure-recovery",
+   "sources": []
+  },
+  {
+   "id": "M5-U2-C1",
+   "module": "M5",
+   "unit": "U2",
+   "domain": "D3",
+   "skill": "Scope agent memory to task-relevant information",
+   "status": "learn-only",
+   "title": "Agent memory keeps requirements, decisions and the validation approach, not intermediate steps",
+   "body": "Memory should be limited to what affects the outcome: requirements and constraints, decisions that affect the implementation, and the validation approach. Temporary intermediate steps and duplicated context should not be stored. Less memory means less confusion and a lower chance that outdated information is used.\n\n**Remember:** Store requirements, decisions and the validation approach. Drop intermediate steps and duplicates.",
+   "watch": "Storing everything feels safe, but duplicates and step-by-step logs become conflicting context.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/2-agent-memory-strategies",
+   "sources": []
+  },
+  {
+   "id": "M5-U2-C2",
+   "module": "M5",
+   "unit": "U2",
+   "domain": "D3",
+   "skill": "Choose between short-term, long-term, and external memory",
+   "status": "learn-only",
+   "title": "Short-term memory is the session, long-term memory is curated and reused, external memory is the GitHub source of truth",
+   "body": "Short-term memory is the working context of the current task. Long-term memory is curated knowledge that is reused across tasks. External memory is stored outside the agent in durable systems such as issues, pull requests, documentation and workflow outputs, and it acts as the source of truth.\n\n**Remember:** Short-term = this session. Long-term = curated and reused. External = durable GitHub artifacts, the source of truth.",
+   "watch": "Long-term memory is not the source of truth; durable GitHub artifacts are.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/2-agent-memory-strategies",
+   "sources": []
+  },
+  {
+   "id": "M5-U3-C1",
+   "module": "M5",
+   "unit": "U3",
+   "domain": "D3",
+   "skill": "Capture task progress and decisions as durable artifacts",
+   "status": "learn-only",
+   "title": "Durable progress runs: issue, assignment, branch and pull request, a workflow run on each push",
+   "body": "State is captured in GitHub artifacts. The issue holds the requirements before any work starts, the pull request tracks the implementation, the commits show incremental progress, and the workflow runs record the validation results. A prompt and the session context are not preserved across sessions, so they are not durable state.\n\n**Remember:** Issue → assignment → branch and pull request → workflow runs on each push.",
+   "watch": "Progress that lives only in a session or a chat is lost when the session ends.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/3-agent-state-context-drift",
+   "sources": []
+  },
+  {
+   "id": "M5-U3-C2",
+   "module": "M5",
+   "unit": "U3",
+   "domain": "D3",
+   "skill": "Define memory expiration, pruning, and reset rules",
+   "status": "learn-only",
+   "title": "A long but valid history is summarized in the description, with links to the evidence",
+   "body": "The module names four ways to maintain memory: expiration, pruning, summarization and reset. When the detailed history is too long but still valid, the answer is summarization. The pull request description holds the final decisions, key commits are referenced, and workflow runs are linked, not copied.\n\n**Remember:** Long but valid history → summarize in the description and link to the evidence.",
+   "watch": "A reset is for history that is wrong, not for history that is only long.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/3-agent-state-context-drift",
+   "sources": []
+  },
+  {
+   "id": "M5-U4-C1",
+   "module": "M5",
+   "unit": "U4",
+   "domain": "D3",
+   "skill": "Prevent stale context",
+   "status": "confirmed",
+   "title": "Stale check results are prevented by requiring branches to be up to date before merging",
+   "body": "A pull request that is behind its base branch carries stale context: its check results describe code that no longer exists on `main`. A strict required status check prevents this, because the branch must be up to date before merging and the check must pass on the updated branch. Running the old run again repeats the old validation.\n\n**Remember:** Stale check results: require branches to be up to date before merging. A re-run uses the same commit as before.",
+   "watch": "A re-run uses the same commit as before, so it does not test the latest base branch.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/4-memory-state-continuity",
+   "sources": [
+    "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets",
+    "https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs"
+   ],
+   "depth": "- \"The topic branch must be up to date with the base branch before merging.\"\n- \"The workflow will also use the same `GITHUB_SHA` (commit SHA) and `GITHUB_REF` (git ref) of the original event that triggered the workflow run.\""
+  },
+  {
+   "id": "M5-U4-C2",
+   "module": "M5",
+   "unit": "U4",
+   "domain": "D3",
+   "skill": "Share agent state",
+   "status": "learn-only",
+   "title": "A decision that matters goes into the pull request, never only into a chat",
+   "body": "State is shared through durable references, not through session context. The decision existed only in a chat session, so the cloud agent could not know it. Decisions and progress live in the pull request. Any tool or session that continues the task re-anchors to it and finds the decision there.\n\n**Remember:** A decision that matters goes into the pull request, never only into a chat.",
+   "watch": "A chat or a session transcript is not visible to the next tool or person.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/4-memory-state-continuity",
+   "sources": []
+  },
+  {
+   "id": "M5-U5-C1",
+   "module": "M5",
+   "unit": "U5",
+   "domain": "D4",
+   "skill": "Generate evaluation signals by using automated scanning tools",
+   "status": "confirmed",
+   "title": "Code scanning results become a merge gate through the ruleset rule **Require code scanning results**",
+   "body": "CodeQL already produces the signal, but nothing enforces it. A ruleset can include a code scanning rule that prevents merging when a required tool reports alerts at or above a severity that you choose. With the security alert threshold set to **High or higher**, alerts of high and critical severity block the pull request.\n\n**Remember:** Scan results become a gate with the ruleset rule **Require code scanning results** and a severity threshold.",
+   "watch": "Showing alerts in the pull request is not the same as blocking on them.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/5-evaluation-signals-quality-gates",
+   "sources": [
+    "https://docs.github.com/en/code-security/concepts/code-scanning/merge-protection",
+    "https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/manage-your-configuration/set-merge-protection"
+   ],
+   "depth": "- You can add code scanning rules to rulesets to prevent pull requests from being merged, for example when a required tool finds an alert of a severity that is defined in the ruleset.\n- Under \"Branch protections\", you select **Require code scanning results**, add a tool such as CodeQL, and choose the thresholds. For security alerts, the choices are **None**, **Critical**, **High or higher**, **Medium or higher**, or **All**."
+  },
+  {
+   "id": "M5-U6-C1",
+   "module": "M5",
+   "unit": "U6",
+   "domain": "D4",
+   "skill": "Identify failures by using logs, plans, traces, outputs, and workflow artifacts",
+   "status": "confirmed",
+   "title": "A workflow skipped by a filter leaves its required check pending; a job skipped by `if` reports success",
+   "body": "The evidence is in the Checks area of the pull request: the check is missing, not failing. A workflow that is skipped by a path filter, a branch filter or a commit message leaves its checks pending, and the pull request stays blocked. The fix is to avoid requiring a workflow that can be skipped, for example by removing the filter and deciding inside the job what to run.\n\n**Remember:** Workflow skipped by a filter → required check stays pending and blocks. Job skipped by `if` → reports Success.",
+   "watch": "The two kinds of skip look alike but have opposite effects on the merge.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/6-agent-failures-behavior-improvement",
+   "sources": [
+    "https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks"
+   ],
+   "depth": "- \"A pull request that only changes a file in the repository root will not trigger this workflow. If `build` is required, the pull request is blocked with \"Waiting for status to be reported.\"\""
+  },
+  {
+   "id": "M5-U6-C2",
+   "module": "M5",
+   "unit": "U6",
+   "domain": "D4",
+   "skill": "Refine memory usage",
+   "status": "learn-only",
+   "title": "Conflicting or stale context is fixed in memory and state: one source of truth, outdated copies removed",
+   "body": "Classify first, then tune the matching area. Context issues are fixed in memory and state: update the artifacts with clearer decisions, remove outdated or conflicting context, and keep a single source of truth.\n\n**Remember:** Conflicting or stale context → fix memory and state: one source of truth, outdated copies removed.",
+   "watch": "Rewording the prompt does not help while the agent still reads two versions of the truth.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/6-agent-failures-behavior-improvement",
+   "sources": []
+  },
+  {
+   "id": "M5-U6-C3",
+   "module": "M5",
+   "unit": "U6",
+   "domain": "D4",
+   "skill": "Revise instructions, workflows, or constraints",
+   "status": "learn-only",
+   "title": "When an agent repeats a wrong command, state the right commands in the repository instructions",
+   "body": "The logs show a repeated incorrect command, while the task definitions and the workflow are sound. The required check stays in place to verify the improvement.\n\n**Remember:** Agent repeats a wrong command → state the right commands in the repository instructions. Never weaken the check.",
+   "watch": "Weakening or skipping the check that catches the error is never the fix.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/6-agent-failures-behavior-improvement",
+   "sources": []
+  },
+  {
+   "id": "M5-U6-C4",
+   "module": "M5",
+   "unit": "U6",
+   "domain": "D4",
+   "skill": "Classify root causes, including reasoning errors, tool misuse, and context or environment issues",
+   "status": "learn-only",
+   "title": "Right information, working tools and a wrong decision make a reasoning error",
+   "body": "Compare intent with result. The intent is a correct total, verified by the test. The result is a test that no longer verifies anything. The information was complete and the tools worked, so the cause is a reasoning error: an incorrect decision that ignores the acceptance criteria. It also shows why passing checks are not proof that a change is appropriate.\n\n**Remember:** Right information, working tools, wrong decision → reasoning error.",
+   "watch": "A wrong result is not automatically a tool or context problem; check what the agent knew and could do.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/6-agent-failures-behavior-improvement",
+   "sources": []
+  },
+  {
+   "id": "M5-U6-C5",
+   "module": "M5",
+   "unit": "U6",
+   "domain": "D4",
+   "skill": "Refine tool usage and tool access",
+   "status": "confirmed",
+   "title": "Refine tool access with an allowlist in `tools` that matches the task",
+   "body": "The profile has no `tools` property, and an omitted property enables every tool, including the shell. The failure is a tool misuse that the configuration allowed. Tuning the tool access means an allowlist that matches the task: `read`, `search` and `edit` for a documentation agent. An instruction would leave the capability in place.\n\n**Remember:** No `tools` property = all tools. Refine tool access with an allowlist that matches the task.",
+   "watch": "No `tools` property means all tools, so removing it widens access.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/6-agent-failures-behavior-improvement",
+   "sources": [
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration"
+   ],
+   "depth": "- \"If no tools are specified, all available tools are enabled\"\n- \"An empty tools list (`tools: []`) disables all tools\""
+  },
+  {
+   "id": "M5-U6-C6",
+   "module": "M5",
+   "unit": "U6",
+   "domain": "D4",
+   "skill": "Align evaluation criteria with development intent",
+   "status": "learn-only",
+   "title": "Evaluate intent against results: acceptance criteria against commits and workflow outputs",
+   "body": "To judge whether a task met its intent, compare what the agent was expected to do with what was produced. Intent lives in the issue description and in the plan of the pull request. Results live in the commits, the code changes and the workflow outputs. A statement by the agent that the task is complete is neither.\n\n**Remember:** Evaluate intent against results: acceptance criteria versus commits and workflow outputs.",
+   "watch": "Passing checks show that the change works, not that it does what was asked.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/6-agent-failures-behavior-improvement",
+   "sources": []
+  },
+  {
+   "id": "M6-U2-C1",
+   "module": "M6",
+   "unit": "U2",
+   "domain": "D6",
+   "skill": "Classify agent actions by operational, security, and compliance risk to right-size human interventions",
+   "status": "learn-only",
+   "title": "Changes to `.github/workflows/`, `infra/` and `security/` are high risk whatever the size of the diff",
+   "body": "Risk depends on where a change is applied, how easily it can be reversed, and how quickly it affects users or systems. Workflow files, `infra/` and `security/` are \"small diff, big consequence\" areas and are treated as high risk by default. The matching control is CODEOWNERS with explicit approvals and stronger checks. It also shows why an agent's own rating should not decide the routing for such paths.\n\n**Remember:** `.github/workflows/`, `infra/`, `security/` = high risk by default, whatever the size of the diff.",
+   "watch": "A one-line diff can disable the tests; size is not risk.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/2-define-risk-based-autonomy",
+   "sources": []
+  },
+  {
+   "id": "M6-U2-C2",
+   "module": "M6",
+   "unit": "U2",
+   "domain": "D1",
+   "skill": "Configure an agent to output a structured plan",
+   "status": "learn-only",
+   "title": "A structured plan carries its risk as a machine-readable field that a workflow can route on",
+   "body": "A plan that drives automation must be structured. When the planner writes the risk rating as a field of a machine-readable file such as `plan.json`, a job can read it, expose it as an output, and route the plan. A rating that exists only as prose depends on interpretation, and the routing is then not enforced consistently.\n\n**Remember:** A structured plan carries its risk as a machine-readable field, and the workflow routes on it.",
+   "watch": "Free text in a description cannot drive automatic routing; a field in a structured plan can.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/2-define-risk-based-autonomy",
+   "sources": []
+  },
+  {
+   "id": "M6-U2-C3",
+   "module": "M6",
+   "unit": "U2",
+   "domain": "D6",
+   "skill": "Assign autonomy levels to maximize delivery speed while remaining compliant with organizational security and Responsible AI standards",
+   "status": "learn-only",
+   "title": "Autonomy follows impact and reversibility; only reversible failures get full automation",
+   "body": "Autonomy is granted in levels and matched to risk. Propose-only lets an agent create branches and pull requests. Wider levels are added as the agent proves reliable, and each level is bounded by the impact and the reversibility of the actions, not by the size of a change or by a green check.\n\n**Remember:** Autonomy follows impact and reversibility. Full automation only for reversible failures.",
+   "watch": "Frequency or convenience is not a reason for more autonomy.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/2-define-risk-based-autonomy",
+   "sources": []
+  },
+  {
+   "id": "M6-U3-C1",
+   "module": "M6",
+   "unit": "U3",
+   "domain": "D6",
+   "skill": "Block actions that violate defined security, compliance, or Responsible AI policies",
+   "status": "confirmed",
+   "title": "A `preToolUse` hook that denies is what blocks a command, and for the cloud agent it lives in `.github/hooks/`",
+   "body": "A policy is enforced only by a control that runs independently of the model. A `preToolUse` hook is that control: it inspects each tool call before execution and can deny it. Where the hook file is stored decides which surface it governs. For the cloud agent, the only hook configuration that exists is the one in `.github/hooks/` of the repository, and the file must be on the default branch.\n\n**Remember:** Blocking needs a `preToolUse` hook that denies. For the cloud agent, the hook file lives in `.github/hooks/` on the default branch.",
+   "watch": "An instruction does not block anything, and a hook file on your own computer does not reach the cloud agent.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/3-enforce-governance-github-controls",
+   "sources": [
+    "https://docs.github.com/en/copilot/reference/hooks-reference",
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/use-hooks"
+   ],
+   "depth": "- \"Hook configuration is loaded from `.github/hooks/*.json` files in the cloned repository.\"\n- \"The sandbox does not ship with user-level hook files, `settings.json`, `config.json`, or installed plugins.\"\n- The hooks configuration file must be present on the default branch of the repository to be used by Copilot cloud agent."
+  },
+  {
+   "id": "M6-U4-C1",
+   "module": "M6",
+   "unit": "U4",
+   "domain": "D6",
+   "skill": "Identify the subset of actions that require human judgment",
+   "status": "learn-only",
+   "title": "Human approval belongs at merge, deployment and secret access, not at every step",
+   "body": "Human oversight is placed at decision points: merge, deployment and access to secrets. Analysis, formatting and routine checks proceed automatically. Approvals at every step do not add control. They add friction, and they train reviewers to approve without looking.\n\n**Remember:** People decide at merge, deploy and secret access. Everything routine runs without approval.",
+   "watch": "Approvals on routine steps add friction and train reviewers to approve without looking.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/4-design-human-workflows",
+   "sources": []
+  },
+  {
+   "id": "M6-U4-C2",
+   "module": "M6",
+   "unit": "U4",
+   "domain": "D6",
+   "skill": "Require explicit authorization or controlled paths for irreversible or compliance-sensitive changes",
+   "status": "confirmed",
+   "title": "**Prevent self-review** stops the person who starts a deployment from approving it",
+   "body": "A production approval must be explicit, auditable and owned by an accountable role. An approval by the person who started the deployment is not an independent decision. Environments have a setting for this case: with self-review prevented, a deployment to a protected environment is always reviewed by a second person.\n\n**Remember:** Independent production approval → **Prevent self-review** on the environment.",
+   "watch": "More reviewers or a wait timer do not stop the initiator from approving.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/4-design-human-workflows",
+   "sources": [
+    "https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments"
+   ],
+   "depth": "- \"If you enable this setting, users who initiate a deployment cannot approve the deployment job, even if they are a required reviewer.\"\n- \"Only one of the required reviewers needs to approve the job for it to proceed.\""
+  },
+  {
+   "id": "M6-U5-C1",
+   "module": "M6",
+   "unit": "U5",
+   "domain": "D6",
+   "skill": "Scope permissions and execution contexts to enforce least-privilege access",
+   "status": "confirmed",
+   "title": "Least privilege: read-only default for the workflow, write permissions only on the job that writes",
+   "body": "Least privilege is implemented in two steps: a read-only default at the workflow level, and an elevation only on the job that must write. The job that runs the agent never holds a token that can push. `pull-requests: write` is an elevated capability, so it appears only where the pull request is updated.\n\n**Remember:** Read-only default for the workflow. Write permissions only on the job that writes.",
+   "watch": "Once a job lists any permission, every permission it does not list is `none`.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/5-control-agent-capabilities",
+   "sources": [
+    "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax"
+   ],
+   "depth": "- \"If you specify the access for any of these permissions, all of those that are not specified are set to `none`.\""
+  },
+  {
+   "id": "M6-U7-C1",
+   "module": "M6",
+   "unit": "U7",
+   "domain": "D4",
+   "skill": "Specify expected outcomes and operational constraints for agent tasks",
+   "status": "learn-only",
+   "title": "A task that cannot be defined precisely should not run autonomously",
+   "body": "Ambiguity must be removed before it becomes execution risk. Before work is assigned to an agent, the task needs acceptance criteria, constraints and non-goals, the files or paths in scope, and the expected validation. If a task cannot be defined precisely, it should not be executed autonomously.\n\n**Remember:** No precise criteria, no autonomous execution. Define the outcome, the constraints, the paths and the validation first.",
+   "watch": "Letting the agent \"figure it out\" turns ambiguity into execution risk.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/7-maintain-governance-operational-reliability",
+   "sources": []
+  },
+  {
+   "id": "M6-U7-C2",
+   "module": "M6",
+   "unit": "U7",
+   "domain": "D5",
+   "skill": "Retire agents while preserving auditability and workflow continuity",
+   "status": "confirmed",
+   "title": "Retire an agent through a reviewed pull request, keep its history, and give its open work an owner",
+   "body": "Retirement is the last stage of the agent lifecycle, and it follows the same rules as every other change: it goes through a pull request, it leaves a durable trace, and ownership is explicit. The merged pull requests, the workflow runs and the Git history remain as the audit trail. The module names the lifecycle stages but gives no procedure, so this answer applies its principles.\n\n**Remember:** Retire an agent through a reviewed pull request, keep its history, and give its open work an owner.",
+   "watch": "Deleting the profile directly loses the audit trail and leaves open work without an owner.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/7-maintain-governance-operational-reliability",
+   "sources": [
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration"
+   ],
+   "depth": "- \"When `false`, the agent cannot be manually selected and can only be accessed programmatically.\""
+  },
+  {
+   "id": "M6-U7-C3",
+   "module": "M6",
+   "unit": "U7",
+   "domain": "D5",
+   "skill": "Update, reconfigure, or replace agents without disrupting active workflows",
+   "status": "confirmed",
+   "title": "New tasks use the updated agent profile; open pull requests keep the version that created them",
+   "body": "Custom agents are versioned by the Git commit SHA of the agent profile. A task that is assigned to the agent uses the latest version of the profile for that repository and branch. Interactions within a pull request that the agent created keep the same version, for consistency. An update therefore does not disrupt active work, and it also does not reach it: to apply the stricter tools to the open pull requests, start new tasks.\n\n**Remember:** Agent profile update: new tasks get it, open pull requests keep the version that created them.",
+   "watch": "An update to a profile does not change the behavior of work that is already in progress.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/7-maintain-governance-operational-reliability",
+   "sources": [
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration"
+   ],
+   "depth": "- Custom agent versioning is based on Git commit SHAs for the agent profile file. When you assign a custom agent to a task, the agent is instantiated using the latest version of the agent profile for that repository and branch. When the agent creates a pull request, interactions within the pull request use the same version of the custom agent for consistency."
+  }
+ ],
  "conflicts": [
   {
    "module": "M4",
@@ -200,7 +1006,8 @@
       "text": "The name of the other agent looks like a tool name. Unrecognized names are ignored."
      }
     ]
-   }
+   },
+   "nugget": "M2-U7-C2"
   },
   {
    "id": "x2-d1-task-contract",
@@ -294,7 +1101,8 @@
       "text": "Constraints read like acceptance conditions, but the unit lists them under Inputs."
      }
     ]
-   }
+   },
+   "nugget": "M2-U3-C1"
   },
   {
    "id": "x2-d5-workflow-run-gate",
@@ -374,7 +1182,8 @@
       "text": "A candidate who passed the live exam (Aug 2026) reported this topic: completing workflow YAML."
      }
     ]
-   }
+   },
+   "nugget": "M4-U3-C1"
   },
   {
    "id": "x2-d4-path-filter",
@@ -450,7 +1259,8 @@
       "text": "A candidate who passed the live exam (Aug 2026) reported this topic: reading logs and status to diagnose a problem."
      }
     ]
-   }
+   },
+   "nugget": "M5-U6-C1"
   },
   {
    "id": "x2-d6-hook-series",
@@ -536,7 +1346,8 @@
       "text": "Docs state where each surface loads hook files from."
      }
     ]
-   }
+   },
+   "nugget": "M6-U3-C1"
   },
   {
    "id": "x2-d3-stale-series",
@@ -612,7 +1423,8 @@
       "text": "Docs define strict status checks, and state that a re-run uses the same commit SHA."
      }
     ]
-   }
+   },
+   "nugget": "M5-U4-C1"
   },
   {
    "id": "x2-d2-mcp-rollout",
@@ -694,7 +1506,8 @@
       "text": "M3 unit 3 gives this flow as a numbered list, \"A practical GitHub workflow\"."
      }
     ]
-   }
+   },
+   "nugget": "M3-U3-C1"
   },
   {
    "id": "x2-d1-auto-merge",
@@ -770,7 +1583,8 @@
       "text": "M6 unit 4 repeats it as a tip: people at decision points, not at every step."
      }
     ]
-   }
+   },
+   "nugget": "M2-U6-C1"
   },
   {
    "id": "x2-d5-live-log",
@@ -840,7 +1654,8 @@
       "text": "Docs describe `--log` and `--follow`."
      }
     ]
-   }
+   },
+   "nugget": "M4-U7-C1"
   },
   {
    "id": "x2-d4-refine-memory",
@@ -910,7 +1725,8 @@
       "text": "M5 unit 6 names \"Memory and state\" as one of three areas to adjust, with these actions."
      }
     ]
-   }
+   },
+   "nugget": "M5-U6-C2"
   },
   {
    "id": "x2-d6-job-permissions",
@@ -990,7 +1806,8 @@
       "text": "A candidate who passed the live exam (Aug 2026) reported this topic: permissions blocks and the scope of `GITHUB_TOKEN`."
      }
     ]
-   }
+   },
+   "nugget": "M6-U5-C1"
   },
   {
    "id": "x2-d3-scope-memory",
@@ -1060,7 +1877,8 @@
       "text": "The unit lists what is relevant and what should not be stored."
      }
     ]
-   }
+   },
+   "nugget": "M5-U2-C1"
   },
   {
    "id": "x2-d2-ci-invoke",
@@ -1140,7 +1958,8 @@
       "text": "A candidate who passed the live exam (Aug 2026) reported this topic: code completion items."
      }
     ]
-   }
+   },
+   "nugget": "M3-U4-C1"
   },
   {
    "id": "x2-d1-evidence-jobs",
@@ -1225,7 +2044,8 @@
       "text": "A candidate who passed the live exam (Aug 2026) reported this topic: completing workflow YAML."
      }
     ]
-   }
+   },
+   "nugget": "M2-U7-C1"
   },
   {
    "id": "x2-d5-artifact-coordination",
@@ -1302,7 +2122,8 @@
       "text": "M4 unit 3 gives the pattern as three numbered steps."
      }
     ]
-   }
+   },
+   "nugget": "M4-U3-C2"
   },
   {
    "id": "x2-d4-codeql-job",
@@ -1382,7 +2203,8 @@
       "text": "A candidate who passed the live exam (Aug 2026) reported this topic: permissions blocks in workflow YAML."
      }
     ]
-   }
+   },
+   "nugget": "M2-U3-C2"
   },
   {
    "id": "x2-d6-small-diff",
@@ -1456,7 +2278,8 @@
       "text": "A one-line diff looks harmless."
      }
     ]
-   }
+   },
+   "nugget": "M6-U2-C1"
   },
   {
    "id": "x2-d3-durable-progress",
@@ -1538,7 +2361,8 @@
       "text": "M5 unit 3 gives the four steps as an example, a ready-made build-list item."
      }
     ]
-   }
+   },
+   "nugget": "M5-U3-C1"
   },
   {
    "id": "x2-d2-github-mcp-scope",
@@ -1608,7 +2432,8 @@
       "text": "The firewall and GitHub Actions secrets are the usual wrong turns."
      }
     ]
-   }
+   },
+   "nugget": "M3-U3-C2"
   },
   {
    "id": "x2-d1-plan-elements",
@@ -1690,7 +2515,8 @@
       "text": "The pull request template of M2 unit 5 has a field for each of the three."
      }
     ]
-   }
+   },
+   "nugget": "M1-U3-C1"
   },
   {
    "id": "x2-d5-incompatible-fixes",
@@ -1764,7 +2590,8 @@
       "text": "Escalation after repeated failure returns in M2 unit 7 and M4 unit 7."
      }
     ]
-   }
+   },
+   "nugget": "M4-U5-C1"
   },
   {
    "id": "x2-d4-ambiguity",
@@ -1839,7 +2666,8 @@
       "text": "The task contract of M2 unit 3 and the criteria of M5 unit 5 say the same."
      }
     ]
-   }
+   },
+   "nugget": "M6-U7-C1"
   },
   {
    "id": "x2-d6-human-judgment",
@@ -1912,7 +2740,8 @@
       "text": "M6 unit 4 tip: humans at merge, deploy and secret access."
      }
     ]
-   }
+   },
+   "nugget": "M6-U4-C1"
   },
   {
    "id": "x2-d3-memory-types",
@@ -1997,7 +2826,8 @@
       "text": "M5 unit 2 defines each type under its own heading."
      }
     ]
-   }
+   },
+   "nugget": "M5-U2-C2"
   },
   {
    "id": "x2-d2-tools-statements",
@@ -2072,7 +2902,8 @@
       "text": "An omitted `tools` property looks restrictive and is the widest setting."
      }
     ]
-   }
+   },
+   "nugget": "M2-U7-C3"
   },
   {
    "id": "x2-d1-plan-gate",
@@ -2141,7 +2972,8 @@
       "text": "A template and an instruction both look like controls. Neither blocks a merge."
      }
     ]
-   }
+   },
+   "nugget": "M2-U5-C1"
   },
   {
    "id": "x2-d5-pr-sections",
@@ -2239,7 +3071,8 @@
       "text": "M4 unit 6 gives a pull request structure with these sections."
      }
     ]
-   }
+   },
+   "nugget": "M4-U6-C1"
   },
   {
    "id": "x2-d4-signals-statements",
@@ -2304,7 +3137,8 @@
       "text": "M1 unit 3 lists the signals and states the \"key lesson\" about the agent's confidence."
      }
     ]
-   }
+   },
+   "nugget": "M1-U3-C2"
   },
   {
    "id": "x2-d6-self-review",
@@ -2379,7 +3213,8 @@
       "text": "Environments with required reviewers appear in M1, M2, M3, M4 and M6."
      }
     ]
-   }
+   },
+   "nugget": "M6-U4-C2"
   },
   {
    "id": "x2-d3-summarize",
@@ -2453,7 +3288,8 @@
       "text": "Reset and pruning are the neighboring concepts that look like a cleanup."
      }
     ]
-   }
+   },
+   "nugget": "M5-U3-C2"
   },
   {
    "id": "x2-d2-repo-access",
@@ -2528,7 +3364,8 @@
       "text": "Docs name the control: Repository access, with Selected repositories."
      }
     ]
-   }
+   },
+   "nugget": "M3-U4-C2"
   },
   {
    "id": "x2-d1-anti-patterns",
@@ -2616,7 +3453,8 @@
       "text": "M1 unit 5 has a table that maps each anti-pattern to GitHub controls."
      }
     ]
-   }
+   },
+   "nugget": "M1-U5-C1"
   },
   {
    "id": "x2-d5-add-agent",
@@ -2698,7 +3536,8 @@
       "text": "M4 unit 2 defines scope boundaries by path."
      }
     ]
-   }
+   },
+   "nugget": "M4-U4-C1"
   },
   {
    "id": "x2-d4-tune-instructions",
@@ -2772,7 +3611,8 @@
       "text": "Weakening the check or the workflow makes the symptom disappear."
      }
     ]
-   }
+   },
+   "nugget": "M5-U6-C3"
   },
   {
    "id": "x2-d2-error-handling",
@@ -2847,7 +3687,8 @@
       "text": "Docs define what `continue-on-error: true` does to the job."
      }
     ]
-   }
+   },
+   "nugget": "M3-U5-C1"
   },
   {
    "id": "x2-d1-plan-boundaries",
@@ -2912,7 +3753,8 @@
       "text": "Plan and execution is often misread as \"no validation\". Validation is still required before merge."
      }
     ]
-   }
+   },
+   "nugget": "M2-U4-C1"
   },
   {
    "id": "x2-d5-retire-agent",
@@ -2980,7 +3822,8 @@
       "text": "The bullet names retirement, auditability and continuity. Learn mentions retirement in one sentence only, so an exam item must rest on the general principles used here."
      }
     ]
-   }
+   },
+   "nugget": "M6-U7-C2"
   },
   {
    "id": "x2-d4-classify",
@@ -3054,7 +3897,8 @@
       "text": "All checks pass, which hides the failure."
      }
     ]
-   }
+   },
+   "nugget": "M5-U6-C4"
   },
   {
    "id": "x2-d2-contexts",
@@ -3142,7 +3986,8 @@
       "text": "A candidate who passed the live exam (Aug 2026) reported this topic: drop-down items in workflow YAML."
      }
     ]
-   }
+   },
+   "nugget": "M2-U6-C2"
   },
   {
    "id": "x2-d1-scope-complete",
@@ -3216,7 +4061,8 @@
       "text": "\"Agents propose; humans and policy accept\" appears in M2 unit 2 and in M4 unit 2."
      }
     ]
-   }
+   },
+   "nugget": "M2-U2-C1"
   },
   {
    "id": "x2-d5-agent-versioning",
@@ -3282,7 +4128,8 @@
       "text": "Docs define how agent profiles are versioned and which version an open pull request uses."
      }
     ]
-   }
+   },
+   "nugget": "M6-U7-C3"
   },
   {
    "id": "x2-d4-tool-access",
@@ -3363,7 +4210,8 @@
       "text": "Allowlists for tools appear in M2 unit 4 and M2 unit 7."
      }
     ]
-   }
+   },
+   "nugget": "M5-U6-C5"
   },
   {
    "id": "x2-d2-base-branch",
@@ -3438,7 +4286,8 @@
       "text": "Docs give the CLI option: `--base`."
      }
     ]
-   }
+   },
+   "nugget": "M3-U4-C3"
   },
   {
    "id": "x2-d4-align-intent",
@@ -3517,7 +4366,8 @@
       "text": "M2 unit 3 tip: \"CI passed\" is necessary, but not always sufficient."
      }
     ]
-   }
+   },
+   "nugget": "M5-U6-C6"
   },
   {
    "id": "x2-d2-retries",
@@ -3597,7 +4447,8 @@
       "text": "Bounded retries return in M2 unit 7, M4 unit 7 and M6 unit 7."
      }
     ]
-   }
+   },
+   "nugget": "M3-U5-C2"
   },
   {
    "id": "x2-d2-registry-cloud-agent",
@@ -3678,7 +4529,8 @@
       "text": "It is natural to assume that an organization policy covers every Copilot surface."
      }
     ]
-   }
+   },
+   "nugget": "M3-U3-C3"
   },
   {
    "id": "x2-case-northwind",
@@ -3755,7 +4607,8 @@
         "text": "Plan-first sounds safer, so it is tempting to choose it everywhere."
        }
       ]
-     }
+     },
+     "nugget": "M2-U4-C2"
     },
     {
      "id": "c2",
@@ -3830,7 +4683,8 @@
         "text": "The unit reads `risk` from `plan.json` in workflow YAML."
        }
       ]
-     }
+     },
+     "nugget": "M6-U2-C2"
     },
     {
      "id": "c3",
@@ -3895,7 +4749,8 @@
         "text": "M2 unit 7 calls this the rollback-safe pattern."
        }
       ]
-     }
+     },
+     "nugget": "M2-U7-C4"
     },
     {
      "id": "c4",
@@ -3966,7 +4821,8 @@
         "text": "The file path and the job name are fixed, which makes an exact drop-down item."
        }
       ]
-     }
+     },
+     "nugget": "M3-U5-C3"
     },
     {
      "id": "c5",
@@ -4037,7 +4893,8 @@
         "text": "A candidate who passed the live exam (Aug 2026) reported this topic: permissions blocks."
        }
       ]
-     }
+     },
+     "nugget": "M3-U4-C4"
     },
     {
      "id": "c6",
@@ -4107,7 +4964,8 @@
         "text": "M5 unit 4: avoid storing critical information only in prompts or chat history."
        }
       ]
-     }
+     },
+     "nugget": "M5-U4-C2"
     },
     {
      "id": "c7",
@@ -4188,7 +5046,8 @@
         "text": "Docs name the ruleset rule and its thresholds."
        }
       ]
-     }
+     },
+     "nugget": "M5-U5-C1"
     },
     {
      "id": "c8",
@@ -4258,7 +5117,8 @@
         "text": "M4 unit 7 defines each failure mode in one line."
        }
       ]
-     }
+     },
+     "nugget": "M4-U7-C2"
     },
     {
      "id": "c9",
@@ -4339,7 +5199,8 @@
         "text": "The unit shows `actions/upload-artifact` for an agent report."
        }
       ]
-     }
+     },
+     "nugget": "M4-U6-C2"
     },
     {
      "id": "c10",
@@ -4404,7 +5265,8 @@
         "text": "M6 unit 2 defines the levels and gives the rule about reversible failures."
        }
       ]
-     }
+     },
+     "nugget": "M6-U2-C3"
     }
    ]
   }
