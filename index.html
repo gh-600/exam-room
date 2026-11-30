@@ -479,7 +479,9 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
   }
   function startExam(c, onlyIds, extra) {
     const qs = onlyIds ? bank.questions.filter((q) => onlyIds.includes(q.id)) : bank.questions;
-    const units = buildUnits(qs, onlyIds ? Object.assign({}, c, { count: 0, domains: Object.keys(bank.domains || {}).length ? Object.keys(bank.domains) : [...new Set(bank.questions.map(domainOf))] }) : c);
+    let units = buildUnits(qs, onlyIds ? Object.assign({}, c, { count: 0, domains: Object.keys(bank.domains || {}).length ? Object.keys(bank.domains) : [...new Set(bank.questions.map(domainOf))] }) : c);
+    // a retry of chosen items: keep only those screens (one item of a series, one question of a case study), in bank order
+    if (extra && extra.onlyKeys) { const ks = new Set(extra.onlyKeys); units = units.filter((u) => ks.has(u.key)); extra = Object.assign({}, extra); delete extra.onlyKeys; }
     if (!units.length) { renderStart("No questions match those settings. Select at least one domain."); return; }
     const now = Date.now();
     session = Object.assign({ id: newId(), bankSig: bankSig(bank), bankSource, bankTitle: bank.title || "Question bank", bank, cfg: Object.assign({}, c), units: units.map(stripUnit), answers: {}, flags: {}, locked: {}, revealed: {}, first: {}, idx: 0, startedAt: now, endsAt: c.mode === "exam" && c.minutes ? now + c.minutes * 60000 : null, finished: false }, extra || {});
@@ -1446,7 +1448,6 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
           h("span", { class: "mono small", style: "text-align:right", text: Math.round(p * 100) + " %" }));
       })),
       h("div", { class: "row", style: "margin-top:6px" },
-        h("button", { type: "button", onclick: () => { const ids = [...new Set(r.per.filter((x) => x.pts < 1).map((x) => x.u.qid))]; if (ids.length) startExam(session.cfg, ids); }, disabled: !r.per.some((x) => x.pts < 1) }, "Retake the ones I missed"),
         h("button", { type: "button", class: "secondary", onclick: () => copyErrors(r) }, "Copy mistakes for my error log"),
         h("button", { type: "button", class: "secondary", onclick: () => copyForClaude(r) }, "Copy for Claude"),
         canSave() ? h("button", { type: "button", class: "quiet", onclick: () => saveFile(attemptName() + ".md", attemptMarkdown(r, false)) }, "Download report (.md)") : null,
@@ -1455,6 +1456,25 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
       h("p", { id: "copyMsg", class: "small muted", role: "status" })
     );
     main.append(summary);
+
+    // practise again only the items that went wrong or that were marked for review
+    const flags = session.flags || {};
+    const missed = r.per.filter((x) => x.pts < 1).map((x) => x.u.key), marked = r.per.filter((x) => flags[x.u.key]).map((x) => x.u.key);
+    const both = [...new Set(missed.concat(marked))];
+    const retry = (keys) => {
+      if (!keys.length) return;
+      const ks = new Set(keys), base = (session.bankTitle || "Exam").replace(/ · practice of selected items$/, "");
+      const ids = [...new Set(r.per.filter((x) => ks.has(x.u.key)).map((x) => x.u.qid))];
+      startExam(Object.assign({}, session.cfg, { mode: "practice", minutes: 0, shuffleQ: false, unit: "", types: "all", count: 0, nugget: undefined }), ids,
+        { onlyKeys: keys, retry: true, bankTitle: base + " · practice of selected items" });
+    };
+    main.append(h("section", { class: "panel", "aria-labelledby": "againH" },
+      h("h2", { id: "againH" }, "Practise again"),
+      h("p", { class: "small muted" }, "Only the items you choose, in Practice mode: each answer is checked as you go, with the explanation, Try again, and the link to the lesson. No time limit. These runs are saved so that you can resume them, but they don't enter your history."),
+      h("div", { class: "row" },
+        h("button", { type: "button", disabled: !missed.length, onclick: () => retry(missed) }, "Mistakes (" + missed.length + ")"),
+        h("button", { type: "button", class: "secondary", disabled: !marked.length, onclick: () => retry(marked) }, "Marked for review (" + marked.length + ")"),
+        h("button", { type: "button", class: "secondary", disabled: !both.length || both.length === missed.length && both.length === marked.length, onclick: () => retry(both) }, "Both (" + both.length + ")"))));
 
     const list = h("section", { class: "panel", "aria-labelledby": "detH" });
     const filterSel = h("select", { id: "resFilter", "aria-label": "Show", onchange: (e) => { resultFilter = e.target.value; render(); } },
@@ -1613,7 +1633,7 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
 
   // ---------- persistence of attempts (db) ----------
   async function saveAttempt() {
-    if (!session || !session.results || session.ephemeral || session.fromHistory) return;
+    if (!session || !session.results || session.ephemeral || session.fromHistory || session.retry) return;
     const r = session.results;
     const weakest = Object.entries(r.byDomain).map(([d, v]) => [d, v.pts / v.n]).sort((a, b) => a[1] - b[1])[0];
     const record = { id: session.id, bankTitle: session.bankTitle, bankSource: session.bankSource || "", bankSig: session.bankSig || "", mode: session.cfg.mode, total: r.total, answered: r.per.filter((x) => x.answered).length,

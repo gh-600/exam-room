@@ -15,6 +15,7 @@ Original practice questions, checked against the GH-600 study guide and GitHub D
 - Every answer is saved at once, so an attempt survives closing the page. Several unfinished attempts can coexist, and the start page lists them with **Resume** and **Discard**.
 - The clock runs only while the attempt is on screen. Closing the app, or leaving it for more than a minute, stops the clock at the moment of leaving.
 - Every finished attempt goes to the history, with its score, time and results by domain. **Review** opens its results again, and **Copy history for Claude** exports the list.
+- **Practise again**, on the results screen of any attempt (also one reopened from the history), runs only the mistakes, only the items marked for review, or both, in Practice mode with no time limit. These runs can be resumed but are not added to the history.
 - On this site, all of it is stored in the browser (`localStorage`), on that device only. The copy that is published as a Claude artifact stores it in the viewer's Claude account, so an attempt can be continued on another device.
 
 ## Add a bank
