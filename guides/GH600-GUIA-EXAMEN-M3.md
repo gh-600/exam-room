@@ -179,7 +179,7 @@ Summarize the open issues and pull requests for the maintainers.
 
 ## 8. Práctica en el Exam Room
 
-Learn mode, unidades `M3-U2` a `M3-U5`: 28 pantallas en los exámenes 1 a 3. Añade las lecciones `M2-U7` (herramientas, MCP y hooks).
+Learn mode, unidades `M3-U2` a `M3-U5`: 32 pantallas en los exámenes 1 a 3. Añade las lecciones `M2-U7` (herramientas, MCP y hooks).
 
 ## Fuentes
 

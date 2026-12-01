@@ -98,7 +98,8 @@ Si solo tienes dos horas, repasa esto. Cada tema enlaza a la guía donde se desa
 - **Learn mode → filtra por unidad** (por ejemplo `M3-U3`) en los exámenes 1, 2 y 3 para estudiar las lecciones del módulo y pulsa *Test me on this*.
 - **Practice mode** con un examen completo, y al terminar **Practise again → Mistakes**.
 - **Exam mode** para medir. Objetivo antes de presentarte: **≥ 850 de forma estable** en preguntas que no hayas visto.
-- Pantallas por módulo en los tres exámenes: M1 15, M2 30, M3 28, M4 28, M5 42, M6 29.
+- Pantallas por módulo en los tres exámenes: M1 17, M2 32, M3 32, M4 30, M5 47, M6 32.
+- El examen 3 tiene 70 pantallas: las 52 con el formato del examen real (incluido el caso práctico) y, detrás, 18 de refuerzo sobre detalles de GitHub Docs. Para ensayar solo el formato real: *Number of questions* 41, sin *Shuffle question order* y 120 minutos.
 
 ---
 

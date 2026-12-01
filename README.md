@@ -10,7 +10,7 @@ Original practice questions, checked against the GH-600 study guide and GitHub D
 - `banks/exam1.json`: full exam 1, 60 questions in Microsoft exam style across the six domains, with one case study, and 50 lessons for Learn mode (one per concept that the exam tests).
 - `banks/exam2.json`: full exam 2, 60 new questions with a case study of ten questions and more YAML, JSON and command-line items. It now has 56 lessons for Learn mode.
 - `guides/`: the exam-oriented guides in Spanish (index plus one per Learn module: likely topics, expected questions, code to complete, traps, Learn errors). The app shows them in **Study guide → Exam guides**.
-- `banks/exam3.json`: full exam 3, 52 new questions in the format of the live exam (42 standalone screens and a case study of ten, 120 minutes), written on the Learn sections that exams 1 and 2 did not use. It has 50 lessons for Learn mode.
+- `banks/exam3.json`: full exam 3, 70 screens and 160 minutes: 52 questions in the format of the live exam (42 standalone screens and a case study of ten), written on the Learn sections that exams 1 and 2 did not use, plus a drill of 18 questions on the sections and GitHub Docs details that were still untested. The drill comes after the case study, so the live format is still there: set the number of questions to 41, clear *Shuffle question order* and set 120 minutes. It has 68 lessons for Learn mode.
 - `tools/`: build scripts. `build_m3.py` regenerates the former Module 3 bank (`python3 tools/build_m3.py`) if it is needed again. `tools/exam1/`, `tools/exam2/` and `tools/exam3/`: the builders of the full exams and `verify.py`, their quality gate.
 
 ## Progress and history

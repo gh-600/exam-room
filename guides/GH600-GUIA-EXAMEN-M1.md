@@ -85,7 +85,7 @@ Si `*` estuviera al final, se quedaría con todas las rutas y el equipo de plata
 
 ## 7. Práctica en el Exam Room
 
-Learn mode, unidades `M1-U2` a `M1-U6`: 15 pantallas en los exámenes 1 a 3 (la mayoría en el examen 3).
+Learn mode, unidades `M1-U2` a `M1-U6`: 17 pantallas en los exámenes 1 a 3 (la mayoría en el examen 3).
 
 ## Fuentes
 

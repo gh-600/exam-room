@@ -141,7 +141,7 @@ Ruta sensible con propietario obligatorio (además, activar **Require review fro
 
 ## 8. Práctica en el Exam Room
 
-Learn mode, unidades `M6-U2` a `M6-U7`: 29 pantallas en los exámenes 1 a 3.
+Learn mode, unidades `M6-U2` a `M6-U7`: 32 pantallas en los exámenes 1 a 3.
 
 ## Fuentes
 

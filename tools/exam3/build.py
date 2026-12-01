@@ -3,6 +3,12 @@ import json, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import M, UNITS, learn
 import d1, d2, d3, d4, d5, d6, case
+import drill
+# The drill of 1 December 2026 adds 18 questions, each to the pool of its domain. They are placed after the case study,
+# so that the first 41 questions in fixed order are still the original exam in the live format (52 screens).
+DRILL_IDS = [q["id"] for q in drill.QUESTIONS]
+for _q in drill.QUESTIONS:
+    {"D1": d1, "D2": d2, "D3": d3, "D4": d4, "D5": d5, "D6": d6}[_q["domain"]].QUESTIONS.append(_q)
 
 UNIT_TITLES = {
     "M1": {"U2": "Define agentic AI in the SDLC", "U3": "Explain the agent lifecycle: plan, act, evaluate", "U4": "Describe GitHub as the system of record and control plane",
@@ -65,14 +71,17 @@ _all = [q for m in (d1, d2, d3, d4, d5, d6) for q in m.QUESTIONS] + [case.CASE]
 NUGGETS, LINK = lessongen.build(_all, SPEC, WHY, learn)
 lessongen.attach(_all, LINK)
 
-# Interleave the domains so that a fixed-order run doesn't group them; the case study closes the exam.
-pools = [list(m.QUESTIONS) for m in (d2, d1, d5, d4, d6, d3)]
-order = []
-while any(pools):
-    for p in pools:
-        if p:
-            order.append(p.pop(0))
-questions = order + [case.CASE]
+# Interleave the domains so that a fixed-order run doesn't group them; the case study closes the original exam, and the drill follows it.
+def interleave(pools):
+    order = []
+    while any(pools):
+        for p in pools:
+            if p:
+                order.append(p.pop(0))
+    return order
+MODS = (d2, d1, d5, d4, d6, d3)
+questions = (interleave([[q for q in m.QUESTIONS if q["id"] not in DRILL_IDS] for m in MODS]) + [case.CASE]
+             + interleave([[q for q in m.QUESTIONS if q["id"] in DRILL_IDS] for m in MODS]))
 
 CONFLICTS = [
     {"module": "M4", "unit": "U4", "learnSays": "Job-level `concurrency` only applies within a workflow run, not across runs.",
@@ -105,11 +114,11 @@ CONFLICTS = [
 ]
 
 bank = {
-    "title": "GH-600 · Full exam 3 · 52 questions and %d lessons" % len(NUGGETS),
+    "title": "GH-600 · Full exam 3 · 70 questions and %d lessons" % len(NUGGETS),
     "version": 1,
     "author": "Claude. Questions follow the Microsoft Learn modules for GH-600; answers checked against the GitHub Docs source of 30 November 2026. Format calibrated on the one first-hand report of the live exam (52 items, one case study of 10). Not reviewed by an independent expert.",
     "passingScore": 700,
-    "durationMinutes": 120,
+    "durationMinutes": 160,
     "domains": DOMAINS,
     "modules": {k: {"title": v[1], "url": "https://learn.microsoft.com/en-us/training/modules/" + v[0] + "/", "units": UNIT_TITLES[k]} for k, v in M.items()},
     "nuggets": NUGGETS,

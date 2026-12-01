@@ -126,7 +126,7 @@ gh agent-task view 42 --log --follow
 
 ## 8. Práctica en el Exam Room
 
-Learn mode, unidades `M4-U2` a `M4-U7`: 28 pantallas en los exámenes 1 a 3. Añade `M6-U7` para el ciclo de vida.
+Learn mode, unidades `M4-U2` a `M4-U7`: 30 pantallas en los exámenes 1 a 3. Añade `M6-U7` para el ciclo de vida.
 
 ## Fuentes
 

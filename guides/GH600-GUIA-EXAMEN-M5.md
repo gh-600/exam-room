@@ -140,7 +140,7 @@ Revisión de dependencias como barrera:
 
 ## 9. Práctica en el Exam Room
 
-Learn mode, unidades `M5-U2` a `M5-U6`: 42 pantallas en los exámenes 1 a 3 (el módulo con más práctica disponible).
+Learn mode, unidades `M5-U2` a `M5-U6`: 47 pantallas en los exámenes 1 a 3 (el módulo con más práctica disponible).
 
 ## Fuentes
 

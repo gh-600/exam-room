@@ -207,3 +207,76 @@ def why(qid, domain):
     strong = any(k in ("TEST", "LIVE") for k, _ in clues) or sum(k in ("DG", "SG", "REP") for k, _ in clues) >= 2
     return {"skill": skill, "strength": "strong" if strong else "moderate",
             "clues": [{"kind": LABEL[k], "text": t} for k, t in clues]}
+
+# ---------------- Drill added on 1 December 2026 (drill.py)
+WHY.update({
+"x3-d1-job-outputs": ("Configure an agent to be invoked in a CI workflow", [
+    ("DG", "M2 unit 6 calls outputs \"workflow contracts\" and gives the step, job and environment variable rules as a list."),
+    ("CODE", "The unit shows `$GITHUB_OUTPUT`, `outputs:` and `needs.<job>.outputs` in YAML."),
+    ("LIVE", LIVE + "workflow YAML."),
+    ("TRAP", "`GITHUB_ENV` looks right but never leaves the job.")]),
+"x3-d1-system-of-record": ("Configure agent to produce inspectable artifacts within standard development tooling", [
+    ("DG", "M1 unit 4 lists which GitHub artifact holds intent, evidence and decisions."),
+    ("REP", "Traceability through GitHub artifacts returns in M1 unit 5 and M6 unit 6.")]),
+"x3-d1-control-plane-config": ("Plan and implement the degree of agent autonomy, including guardrails", [
+    ("DG", "M1 unit 4: GitHub is the control plane only \"when configured by policy\"."),
+    ("REP", "M6 unit 3: a control that the platform does not enforce is optional."),
+    ("TRAP", "Copying `.github/` copies files, not rulesets.")]),
+"x3-d2-mcp-local": ("Configure agent tool permissions", [
+    ("LIVE", LIVE + "restricting MCP tools."),
+    ("CODE", "The configuration is JSON with three precise rules: `type`, `tools` and `$COPILOT_MCP_` references."),
+    ("DOCS", "GitHub Docs state that `tools` is required and that referenced names must start with `COPILOT_MCP_`.")]),
+"x3-d2-cli-ci-auth": ("Configure an agent to be invoked in a CI workflow", [
+    ("LIVE", LIVE + "permissions blocks and the scope of the `GITHUB_TOKEN`."),
+    ("DOCS", "GitHub Docs name the exact permission: `copilot-requests: write`."),
+    ("TRAP", "A personal access token works, so it is the tempting answer when the stem excludes long-lived credentials.")]),
+"x3-d2-environment-protections": ("Configure an agent to handle environment-specific constraints", [
+    ("DG", "M3 unit 5 lists what environments add: approvals, secret access, deployment targets."),
+    ("REP", "Environments return in M2 unit 6 and M6 unit 4."),
+    ("DOCS", "Each protection setting has one precise effect, which makes clean distractors.")]),
+"x3-d2-token-pr-trigger": ("Configure an agent to be invoked in a CI workflow", [
+    ("LIVE", LIVE + "the scope of the `GITHUB_TOKEN`."),
+    ("DG", "M3 unit 5 contrasts the `GITHUB_TOKEN` with GitHub App tokens and personal access tokens."),
+    ("DOCS", "GitHub Docs describe the approval-required state for pull requests created with the `GITHUB_TOKEN`.")]),
+"x3-d3-memory-governance": ("Define memory expiration, pruning, and reset rules", [
+    ("LIVE", LIVE + "Copilot Memory."),
+    ("DOCS", "GitHub Docs say who can delete repository facts, that forks do not copy them, and what owners can do with user preferences.")]),
+"x3-d3-resume-session": ("Capture task progress and decisions as durable artifacts", [
+    ("DG", "M5 unit 3 lists the outcomes of durable state: no duplicated work, aligned decisions across sessions."),
+    ("DOCS", "GitHub Docs give the hard limit of 59 minutes and how to continue on a pull request."),
+    ("TRAP", "`timeout-minutes` of the setup job looks like the fix, but it applies to the setup steps and accepts at most 59.")]),
+"x3-d4-required-check-events": ("Identify failed, partial, or stalled agent executions", [
+    ("REP", "Required checks as merge gates appear in M5 units 3 and 5 and in M6 unit 3."),
+    ("DOCS", "GitHub Docs list the events whose checks count for a pull request."),
+    ("TRAP", "A green check on the head commit that does not satisfy the rule.")]),
+"x3-d4-otel-capture": ("Identify failures by using logs, plans, traces, outputs, and workflow artifacts", [
+    ("SG", "The bullet names traces."),
+    ("LIVE", LIVE + "logs and session history."),
+    ("DOCS", "GitHub Docs state that content is excluded by default and list the capture classes.")]),
+"x3-d4-validation-tools": ("Generate evaluation signals by using automated scanning tools", [
+    ("SG", "The bullet names automated scanning tools."),
+    ("DOCS", "GitHub Docs describe the built-in validation tools and when to disable them."),
+    ("TRAP", "Turning a setting off with an instruction.")]),
+"x3-d5-stage-artifacts": ("Configure multi-agent workflows to produce artifacts suitable for review and audit", [
+    ("SG", "The bullet asks for artifacts suitable for review and audit."),
+    ("DG", "M4 unit 2 gives the stage-to-artifact table.")]),
+"x3-d5-boundary-model": ("Apply an orchestration pattern to coordinate multiple agents", [
+    ("DG", "M4 unit 2 states the boundary: agents propose; humans and policy accept."),
+    ("REP", "The same split appears in M1 (contributor model) and M6 (humans at decision points)."),
+    ("TRAP", "A lead agent that merges sounds like orchestration.")]),
+"x3-d5-agent-precedence": ("Update, reconfigure, or replace agents without disrupting active workflows", [
+    ("DOCS", "GitHub Docs give the precedence of custom agent profiles across levels."),
+    ("TRAP", "Most people expect the enterprise level to win, as it does for policies.")]),
+"x3-d6-hook-events": ("Block actions that violate defined security, compliance, or Responsible AI policies", [
+    ("LIVE", LIVE + "hooks."),
+    ("DG", "M2 unit 7 lists pre-action, post-action and error hooks."),
+    ("DOCS", "The hooks reference names one event for each moment.")]),
+"x3-d6-env-statements": ("Require explicit authorization or controlled paths for irreversible or compliance-sensitive changes", [
+    ("DG", "M6 unit 4 decision guidance: production approvals must be explicit and owned."),
+    ("DOCS", "GitHub Docs: one reviewer is enough, secrets wait for approval, a missing environment is created."),
+    ("TRAP", "Most people expect a typo in the environment name to fail the run.")]),
+"x3-d6-permissions-risk": ("Scope permissions and execution contexts to enforce least-privilege access", [
+    ("LIVE", LIVE + "permissions blocks and the scope of the `GITHUB_TOKEN`."),
+    ("DG", "M6 unit 5: permissions decide what the agent can do, regardless of intent."),
+    ("REP", "Least privilege returns in M3 unit 4 and M2 unit 7.")]),
+})

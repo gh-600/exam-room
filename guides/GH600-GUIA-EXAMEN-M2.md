@@ -130,7 +130,7 @@ Comportamiento del hook en el cloud agent: solo `bash`; `ask` cuenta como `deny`
 
 ## 8. Práctica en el Exam Room
 
-Learn mode, unidades `M2-U2` a `M2-U7`: 30 pantallas en los exámenes 1 a 3 (sobre todo en el 1 y el 2).
+Learn mode, unidades `M2-U2` a `M2-U7`: 32 pantallas en los exámenes 1 a 3 (sobre todo en el 1 y el 2).
 
 ## Fuentes
 
