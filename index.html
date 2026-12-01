@@ -696,7 +696,7 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
     }
   }
   function togglePause() {
-    if (!session || session.finished) return;
+    if (!session || session.finished || session.fromLesson) return;
     if (session.pausedAt) {
       const gap = Date.now() - session.pausedAt;
       session.startedAt += gap; if (session.endsAt) session.endsAt += gap;
@@ -730,7 +730,8 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
       const pb = $("btnPause");
       const qb = $("btnQuit");
       if (!session || session.finished || view === "start" || view === "results" || view === "learn") { t.hidden = true; pb.hidden = true; qb.hidden = true; return; }
-      t.hidden = false; pb.hidden = false; qb.hidden = false;
+      if (session.fromLesson) { t.hidden = true; pb.hidden = true; qb.hidden = false; qb.textContent = "Back to lesson"; return; }   // a lesson test is untimed and never saved
+      t.hidden = false; pb.hidden = false; qb.hidden = false; qb.textContent = "Quit";
       if (session.awayAt && Date.now() - session.awayAt > AWAY_MS) return;   // away for more than a minute: the clock stays where it was
       if (!session.pausedAt && !session.awayAt && !document.hidden && Date.now() - lastBeat > 15000) { lastBeat = Date.now(); saveLocal(true); }
       pb.textContent = session.pausedAt ? "Resume" : "Pause"; pb.setAttribute("aria-pressed", session.pausedAt ? "true" : "false");
@@ -778,6 +779,7 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
     }
     $("sbTitle").textContent = session && view !== "start" && view !== "learn" ? session.bankTitle : view === "learn" && bank ? (bank.title || "Lessons") : "GH-600 · Developing in Agentic AI Systems";
     $("sbCount").textContent = session && view === "question" ? "Question " + (session.idx + 1) + " of " + session.live.length : session && view === "review" ? "Review" : view === "learn" ? "Lessons" : "";
+    if (view === "start" || view === "learn" || view === "results") { $("btnPause").hidden = true; $("btnQuit").hidden = true; }
     if (view === "start") return renderStart();
     if (view === "question") return renderQuestion();
     if (view === "review") return renderReview();
@@ -1139,8 +1141,8 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
 
   // ---------- rendering: lessons ----------
   function lessonList() { return nuggets().filter((n) => !lesson.unit || unitKey(n) === lesson.unit); }
-  function openLearn(unit, idx) { lesson = { unit: unit || "", idx: idx || 0 }; session = null; view = "learn"; clearInterval(timerHandle); $("sbTimer").hidden = true; render(); window.scrollTo(0, 0); }
-  function backToLesson() { const l = session.fromLesson; session = null; lesson = { unit: l.unit, idx: l.idx }; view = "learn"; clearInterval(timerHandle); $("sbTimer").hidden = true; render(); window.scrollTo(0, 0); }
+  function openLearn(unit, idx) { lesson = { unit: unit || "", idx: idx || 0 }; session = null; view = "learn"; clearInterval(timerHandle); $("sbTimer").hidden = true; $("btnPause").hidden = true; $("btnQuit").hidden = true; render(); window.scrollTo(0, 0); }
+  function backToLesson() { const l = session.fromLesson; session = null; lesson = { unit: l.unit, idx: l.idx }; view = "learn"; clearInterval(timerHandle); $("sbTimer").hidden = true; $("btnPause").hidden = true; $("btnQuit").hidden = true; render(); window.scrollTo(0, 0); }
   function testNugget(n) {
     const linked = questionsFor(n.id), coreOnes = linked.filter((q) => coreFor(q, n.id));
     const ids = (coreOnes.length ? coreOnes : linked).map((q) => q.id);
@@ -1808,6 +1810,7 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
   }
   $("btnQuit").addEventListener("click", () => {
     if (!session || session.finished) return;
+    if (session.fromLesson) { backToLesson(); return; }
     const old = document.getElementById("quitMenu"); if (old) { old.remove(); return; }
     const menu = h("div", { class: "notice info", id: "quitMenu", role: "dialog", "aria-label": "Leave this attempt" },
       h("p", { style: "margin:0 0 4px" }, h("strong", null, "Leave this attempt?")),
