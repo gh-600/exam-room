@@ -348,7 +348,7 @@
    "skill": "Configure an agent to use branch-based scope",
    "status": "confirmed",
    "title": "An agent that commits to the pull request branch checks out `github.head_ref` and needs `contents: write`",
-   "body": "For a `pull_request` event, the workflow checks out the merge commit of the pull request, not a branch, which is why `git push` fails. In CI, the workflow determines the branch on which the agent works, so the workflow must check out the source branch of the pull request. The agent then needs write access to the contents to push its commit, and nothing more.\n\n**Remember:** Agent that commits to the PR branch on `pull_request`: `ref: ${{ github.head_ref }}` + `contents: write`.",
+   "body": "For a `pull_request` event, the workflow checks out the merge commit of the pull request, not a branch, which is why `git push` fails. In CI, the workflow determines the branch on which the agent works, so the workflow must check out the source branch of the pull request. The agent then needs write access to the contents to push its commit, and nothing more. On GitHub.com, the run for the updated pull request waits until a user with write access selects **Approve workflows to run**.\n\n**Remember:** Agent that commits to the PR branch on `pull_request`: `ref: ${{ github.head_ref }}` + `contents: write`.",
    "watch": "On `pull_request`, the default checkout is the merge commit, so `git push` has no branch to push.",
    "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/4-execution-context-boundaries",
    "sources": [
@@ -356,7 +356,7 @@
     "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows",
     "https://docs.github.com/en/actions/concepts/security/github_token"
    ],
-   "depth": "- \"The `head_ref` or source branch of the pull request in a workflow run.\"\n- \"PR merge branch `refs/pull/PULL_REQUEST_NUMBER/merge`\"\n- \"events triggered by the `GITHUB_TOKEN` will not create a new workflow run\""
+   "depth": "- \"The `head_ref` or source branch of the pull request in a workflow run.\"\n- \"PR merge branch `refs/pull/PULL_REQUEST_NUMBER/merge`\"\n- \"events triggered by the `GITHUB_TOKEN` will not create a new workflow run\"\n- \"the resulting `pull_request` event creates workflow runs in an **approval-required** state.\""
   },
   {
    "id": "M3-U5-C1",
@@ -4627,7 +4627,7 @@
        "rationale": "`github.head_ref` is the source branch of the pull request. For `pull_request`, `github.ref` is the merge ref `refs/pull/N/merge`, which checks out a detached commit, and `github.base_ref` is the target branch."
       }
      },
-     "explanation": "For a `pull_request` event, the workflow checks out the merge commit of the pull request, not a branch, which is why `git push` fails. In CI, the workflow determines the branch on which the agent works, so the workflow must check out the source branch of the pull request. The agent then needs write access to the contents to push its commit, and nothing more. One consequence to plan for: a commit that the `GITHUB_TOKEN` pushes does not start new workflow runs, so `ci.yml` does not run again on the formatting commit by itself.",
+     "explanation": "For a `pull_request` event, the workflow checks out the merge commit of the pull request, not a branch, which is why `git push` fails. In CI, the workflow determines the branch on which the agent works, so the workflow must check out the source branch of the pull request. The agent then needs write access to the contents to push its commit, and nothing more. One consequence to plan for: `ci.yml` does not run automatically on a commit that the `GITHUB_TOKEN` pushes. On GitHub.com, the run for the updated pull request waits until a user with write access selects **Approve workflows to run**.",
      "takeaway": "Agent that commits to the PR branch on `pull_request`: `ref: ${{ github.head_ref }}` + `contents: write`.",
      "evidence": [
       {
@@ -4657,6 +4657,11 @@
       },
       {
        "quote": "events triggered by the `GITHUB_TOKEN` will not create a new workflow run",
+       "source": "https://docs.github.com/en/actions/concepts/security/github_token",
+       "label": "GitHub Docs"
+      },
+      {
+       "quote": "the resulting `pull_request` event creates workflow runs in an **approval-required** state.",
        "source": "https://docs.github.com/en/actions/concepts/security/github_token",
        "label": "GitHub Docs"
       }
