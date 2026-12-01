@@ -104,6 +104,25 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .guide-mod li { display: flex; gap: 8px; align-items: flex-start; }
 .guide-mod li input { margin-top: 4px; flex: none; }
 .guide-mod a { overflow-wrap: anywhere; }
+.guide-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.doc { max-width: 85ch; }
+.doc h1 { font-size: 1.45rem; margin: 4px 0 10px; }
+.doc h2 { font-size: 1.2rem; margin: 22px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.doc h3 { font-size: 1.05rem; margin: 18px 0 6px; }
+.doc h4 { font-size: 1rem; margin: 14px 0 6px; }
+.doc p, .doc ul, .doc ol { margin: 0 0 10px; line-height: 1.55; }
+.doc ul, .doc ol { padding-left: 22px; }
+.doc li { margin: 4px 0; }
+.doc hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+.doc code { font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
+.doc pre.code { background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.5; white-space: pre; margin: 0 0 12px; }
+.doc pre.code code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.doc .table-wrap { overflow-x: auto; margin: 0 0 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+.doc table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.doc th, .doc td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--line); min-width: 6ch; }
+.doc th { background: var(--soft); }
+.doc tr:last-child td { border-bottom: 0; }
+.doc a { overflow-wrap: anywhere; }
 .guide-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 24px; margin-top: 10px; }
 .guide-cols h4 { margin: 0 0 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .pill { display: inline-block; font-size: 0.78rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
@@ -768,7 +787,96 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
 
 
   // ---------- study guide (start page tab) ----------
-  const GUIDE_DONE_KEY = "gh600-guide-done-v1", TAB_KEY = "gh600-start-tab-v1";
+  const GUIDE_DONE_KEY = "gh600-guide-done-v1", TAB_KEY = "gh600-start-tab-v1", GUIDE_DOC_KEY = "gh600-guide-doc-v1";
+  // exam-oriented guides (Spanish), published as Markdown files next to the app in guides/
+  const EXAM_GUIDES = [
+    ["GH600-GUIA-EXAMEN-00-INDICE.md", "Índice, formato y los 15 temas más probables", null],
+    ["GH600-GUIA-EXAMEN-M1.md", "M1 · Foundations of agentic AI in GitHub", "M1"],
+    ["GH600-GUIA-EXAMEN-M2.md", "M2 · Architecture and SDLC (D1)", "M2"],
+    ["GH600-GUIA-EXAMEN-M3.md", "M3 · Tooling, MCP and execution (D2)", "M3"],
+    ["GH600-GUIA-EXAMEN-M4.md", "M4 · Multi-agent orchestration (D5)", "M4"],
+    ["GH600-GUIA-EXAMEN-M5.md", "M5 · Memory, state and evaluation (D3, D4)", "M5"],
+    ["GH600-GUIA-EXAMEN-M6.md", "M6 · Governance and guardrails (D6)", "M6"],
+  ];
+  let guideDoc = (() => { const f = storeGet(GUIDE_DOC_KEY); return EXAM_GUIDES.some((g) => g[0] === f) ? f : null; })();
+  const guideCache = {};
+  function inlineDoc(s) {
+    const codes = [];
+    let t = esc(s).replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+    t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (all, label, url) => {
+      const u = url.replace(/&amp;/g, "&");
+      return /^https?:\/\//.test(u) || /^[\w.-]+\.md$/.test(u) ? "<a href=\"" + esc(u) + "\">" + label + "</a>" : label;
+    });
+    t = t.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?![*\w])/g, "$1<em>$2</em>");
+    return t.replace(/\u0000(\d+)\u0000/g, (_, i) => "<code>" + codes[+i] + "</code>");
+  }
+  // a small Markdown renderer for the guides: headings, paragraphs, lists, tables, rules, fenced code, inline code, bold, italics, links
+  function mdDoc(text) {
+    const lines = String(text || "").replace(/\r/g, "").split("\n"), out = [];
+    const sep = (l) => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(l);
+    const cells = (l) => { const r = []; let cur = "", code = false; const t = l.trim().replace(/^\|/, "").replace(/\|$/, "");
+      for (const ch of t) { if (ch === "`") code = !code; if (ch === "|" && !code) { r.push(cur.trim()); cur = ""; } else cur += ch; } r.push(cur.trim()); return r; };
+    const item = /^\s*([-*]|\d+\.)\s+/;
+    const special = (l) => /^```/.test(l) || /^#{1,4}\s/.test(l) || /^\s*(-{3,}|\*{3,})\s*$/.test(l) || item.test(l) || /^\s*\|/.test(l);
+    let i = 0;
+    while (i < lines.length) {
+      const l = lines[i];
+      if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push("<pre class=\"code\"><code>" + esc(buf.join("\n")) + "</code></pre>"); continue; }
+      if (!l.trim()) { i++; continue; }
+      let m = /^(#{1,4})\s+(.*)$/.exec(l);
+      if (m) { out.push("<h" + m[1].length + ">" + inlineDoc(m[2]) + "</h" + m[1].length + ">"); i++; continue; }
+      if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
+      if (/^\s*\|/.test(l) && i + 1 < lines.length && sep(lines[i + 1])) {
+        const head = cells(l); i += 2; const rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(cells(lines[i++]));
+        out.push("<div class=\"table-wrap\"><table><thead><tr>" + head.map((c) => "<th>" + inlineDoc(c) + "</th>").join("") + "</tr></thead><tbody>" +
+          rows.map((r) => "<tr>" + r.map((c) => "<td>" + inlineDoc(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>");
+        continue;
+      }
+      if (item.test(l)) {
+        const ordered = /^\s*\d+\./.test(l), items = [];
+        while (i < lines.length && lines[i].trim() && !/^```/.test(lines[i]) && !/^#{1,4}\s/.test(lines[i])) {
+          if (item.test(lines[i])) items.push(lines[i].replace(item, "")); else items[items.length - 1] += " " + lines[i].trim();
+          i++;
+        }
+        const tag = ordered ? "ol" : "ul";
+        out.push("<" + tag + ">" + items.map((x) => "<li>" + inlineDoc(x) + "</li>").join("") + "</" + tag + ">");
+        continue;
+      }
+      const para = [];
+      while (i < lines.length && lines[i].trim() && !special(lines[i])) para.push(lines[i++].trim());
+      if (!para.length) { para.push(lines[i++].trim()); }
+      out.push("<p>" + inlineDoc(para.join(" ")) + "</p>");
+    }
+    return out.join("");
+  }
+  function openGuideDoc(file) { guideDoc = file; storeSet(GUIDE_DOC_KEY, file); renderStart(); window.scrollTo(0, 0); }
+  async function loadGuideDoc(file) {
+    if (guideCache[file]) return guideCache[file];
+    const r = await fetch("guides/" + file, { cache: "no-cache" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return (guideCache[file] = await r.text());
+  }
+  function renderGuideDoc(main) {
+    const i = EXAM_GUIDES.findIndex((g) => g[0] === guideDoc);
+    const body = h("article", { class: "doc", lang: "es" }, h("p", { class: "muted", text: "Loading the guide…" }));
+    const sel = h("select", { "aria-label": "Exam guide", onchange: () => openGuideDoc(sel.value) }, EXAM_GUIDES.map(([f, t]) => h("option", { value: f, selected: f === guideDoc }, t)));
+    const back = () => { guideDoc = null; storeSet(GUIDE_DOC_KEY, null); renderStart(); window.scrollTo(0, 0); };
+    const nav = (top) => h("div", { class: "row" },
+      h("button", { type: "button", class: "secondary", onclick: back }, "‹ Study guide"),
+      top ? sel : null,
+      h("button", { type: "button", class: "quiet", style: "margin-left:auto", disabled: i <= 0, onclick: () => openGuideDoc(EXAM_GUIDES[i - 1][0]) }, "‹ Previous"),
+      h("button", { type: "button", class: "quiet", disabled: i >= EXAM_GUIDES.length - 1, onclick: () => openGuideDoc(EXAM_GUIDES[i + 1][0]) }, "Next ›"));
+    main.append(h("section", { class: "panel" }, nav(true), body, nav(false)));
+    loadGuideDoc(guideDoc).then((text) => {
+      body.innerHTML = mdDoc(text);
+      body.querySelectorAll("a[href]").forEach((a) => {
+        const f = a.getAttribute("href");
+        if (EXAM_GUIDES.some((g) => g[0] === f)) a.addEventListener("click", (e) => { e.preventDefault(); openGuideDoc(f); });
+        else { a.target = "_blank"; a.rel = "noopener"; }
+      });
+    }).catch(() => body.replaceChildren(h("p", { class: "muted", text: "This guide could not be loaded. The guides are published next to the app in the folder guides/, so they need the hosted app (GitHub Pages or the Claude artifact), not a copy of the page opened from disk." })));
+  }
   const LRN = "https://learn.microsoft.com/en-us/training/modules/", GD = "https://docs.github.com/en/";
   const GUIDE = {
     official: [
@@ -805,6 +913,7 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
     ],
   };
   function renderGuide(main) {
+    if (guideDoc) { renderGuideDoc(main); return; }
     const done = storeGet(GUIDE_DONE_KEY) || {};
     const link = (t, u) => h("a", { href: u, target: "_blank", rel: "noopener", text: t });
     const total = GUIDE.modules.reduce((n, m) => n + m.units.length, 0);
@@ -816,6 +925,10 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
       h("div", { class: "row" }, h("h2", { style: "margin:0" }, "Study guide"), progress),
       h("p", { class: "muted", style: "max-width:70ch" }, "Read each Microsoft Learn module first, then the GitHub Docs pages for depth. Where the two disagree, GitHub Docs describe how the product works. Tick a unit when you've read it (saved in this browser)."),
       h("div", null, h("h4", { class: "label" }, "Official"), h("ul", null, GUIDE.official.map(([t, u]) => h("li", null, link(t, u)))))));
+    main.append(h("section", { class: "panel", "aria-labelledby": "egH" },
+      h("h2", { id: "egH", style: "margin:0" }, "Exam guides (in Spanish)"),
+      h("p", { class: "muted", style: "max-width:70ch" }, "One guide per module, written to pass the exam: the most likely topics, the questions you can expect and how to answer them, the YAML and CLI to complete, the traps, and what Learn gets wrong. Start with the index."),
+      h("div", { class: "guide-links" }, EXAM_GUIDES.map(([f, t], k) => h("button", { type: "button", class: k ? "secondary" : "", onclick: () => openGuideDoc(f) }, t)))));
     GUIDE.modules.forEach((m, i) => {
       const unitsRead = m.units.filter(([s]) => done[m.id + "/" + s]).length;
       const count = h("span", { class: "small muted", text: unitsRead + "/" + m.units.length + " read" });
@@ -829,7 +942,8 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
               const cb = h("input", { type: "checkbox", checked: !!done[key], "aria-label": "Read: " + title, onchange: () => { done[key] = cb.checked; storeSet(GUIDE_DONE_KEY, done); upd(); count.textContent = m.units.filter(([s]) => done[m.id + "/" + s]).length + "/" + m.units.length + " read"; } });
               return h("li", null, cb, link(title, LRN + m.slug + "/" + slug));
             }))),
-          h("div", null, h("h4", { text: "GitHub Docs (depth)" }), h("ul", null, m.docs.map(([t, u]) => h("li", null, link(t, u)))))))));
+          h("div", null, h("h4", { text: "GitHub Docs (depth)" }), h("ul", null, m.docs.map(([t, u]) => h("li", null, link(t, u)))),
+            (() => { const g = EXAM_GUIDES.find((x) => x[2] === m.id); return g ? h("p", { style: "margin:10px 0 0" }, h("button", { type: "button", class: "secondary", onclick: () => openGuideDoc(g[0]) }, "Exam guide for " + m.id)) : null; })())))));
     });
     main.append(h("section", { class: "panel" },
       h("h4", { class: "label" }, "Community (unofficial, check against the docs)"),
