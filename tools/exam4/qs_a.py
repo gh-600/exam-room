@@ -1,0 +1,353 @@
+"""Full exam 4, domains D1 to D3 (23 screens). Each question is anchored in a Microsoft Learn unit of the GH-600 modules;
+product facts are checked against the GitHub Docs source of 14 December 2026."""
+from lib import Q, opt, lq, dq, dn, YESNO, PART
+
+QUESTIONS = [
+
+# ======================= D1 · Prepare agent architecture and SDLC processes (7)
+Q("x4-d1-github-evidence", "match", "D1", "M1U2", "understand",
+  stem="An agent fixes a security alert in a GitHub repository named Repo1. An auditor later asks four questions about the work.\n\n"
+       "Which GitHub artifact should you use to answer each question?",
+  choices=[{"id": "commits", "text": "Branch and commits"}, {"id": "pr", "text": "Pull request"},
+           {"id": "checks", "text": "Workflow runs and checks"}, {"id": "reviews", "text": "Review comments and approvals"},
+           {"id": "chat", "text": "The agent's chat transcript"}],
+  targets=[
+      {"id": "t1", "text": "What changed in the code?", "answer": "commits", "rationale": "Branches and commits record what changed."},
+      {"id": "t2", "text": "What was proposed, and why?", "answer": "pr", "rationale": "The pull request carries the proposal, its description and its plan."},
+      {"id": "t3", "text": "What evidence shows that the change works?", "answer": "checks", "rationale": "Workflow runs and checks are the evidence."},
+      {"id": "t4", "text": "What did people accept or reject?", "answer": "reviews", "rationale": "Reviews and approvals record human decisions."},
+  ],
+  explanation="An agent does not get its own channel for work: it enters the same workflow as developers, so its behavior shows up in the same structures. Each structure answers one question. A chat transcript sits outside that workflow and answers none of them in a reviewable way.",
+  takeaway="Commits → what changed · PR → what is proposed and why · runs and checks → evidence · reviews → what people accepted.",
+  evidence=[lq("An agent does not replace the workflow. It enters the workflow as a participant.", "M1U2"),
+            lq("Branches and commits (what changed)", "M1U2"),
+            lq("Pull requests (what is proposed, why, and for review)", "M1U2"),
+            lq("Workflows and checks (what evidence exists)", "M1U2"),
+            lq("Review comments and approvals (what humans accepted or rejected)", "M1U2")]),
+
+Q("x4-d1-agent-statements", "statements", "D1", "M1U2", "understand",
+  stem="Your team compares how two AI tools behave in a GitHub repository named Repo1.\n\n" + YESNO,
+  items=[
+      {"id": "s1", "statement": "A tool that recommends commands and code changes, and leaves the developer to create the branch and the pull request, behaves as an assistant.", "answer": "yes",
+       "explanation": "An assistant produces suggestions and requires the user to apply each step."},
+      {"id": "s2", "statement": "An agent that is confident in its change should commit it directly to the default branch instead of opening a pull request.", "answer": "no",
+       "explanation": "In GitHub, an agent proposes changes on a branch, opens a pull request, and waits for review and validation before the change is merged."},
+      {"id": "s3", "statement": "An agent can iterate on its work based on feedback signals such as checks, reviews, and scans.", "answer": "yes",
+       "explanation": "Iterating on feedback is one of the properties that make a system agentic."},
+  ],
+  explanation="What makes a system agentic is that it maintains a goal across steps, decides intermediate actions, uses tools, creates durable artifacts, and iterates on feedback. In GitHub, that autonomy is expressed through a pull-request-oriented workflow, so being an agent never means skipping review.",
+  takeaway="Assistant: suggests, you apply. Agent: plans, uses tools, opens a pull request, iterates on checks and reviews.",
+  evidence=[lq("Requires the user to apply each step manually", "M1U2"),
+            lq("the agent proposes changes on a branch, opens a pull request, and waits for review and validation before the change is merged.", "M1U2"),
+            lq("They can iterate based on feedback (checks, reviews, scans).", "M1U2")]),
+
+Q("x4-d1-scoped-responsibility", "single", "D1", "M2U2", "apply",
+  stem="A dependency remediation agent in a GitHub repository named Repo1 is scoped to the implementation stage of the SDLC. When a security alert is raised, the agent creates a branch, updates the dependency and the lock file, and opens a pull request that contains a structured plan and the expected success signals.\n\n"
+       "You need to define where the agent's responsibility ends. Which point should you define as the end of the agent's responsibility?",
+  options=[
+      opt("a", "The responsibility ends when the pull request is open; checks, reviews, and policy decide the rest.", "Correct. Validation and acceptance happen through checks, reviews and policy controls, not through the agent."),
+      opt("b", "The responsibility ends when the checks pass and the agent merges the pull request.", "Incorrect. Merging is acceptance, which belongs to policy and reviewers."),
+      opt("c", "The responsibility ends when the agent has deployed the change to the staging environment.", "Incorrect. Deployment is usually restricted and requires approvals."),
+      opt("d", "The responsibility ends when the agent has approved the pull request after the checks pass.", "Incorrect. An agent does not approve its own work."),
+  ],
+  answer=["a"],
+  explanation="Mapping an agent to specific SDLC stages keeps its behavior reasonable and auditable. Most teams start with implementation and validation, where pull requests and workflows provide natural control points. Once the agent has opened a pull request with a plan and expected signals, its scoped responsibility is complete: agents propose, humans and policy accept.",
+  takeaway="Implementation-scoped agent: done when the PR (plan + expected signals) is open. Acceptance is checks, reviews and policy.",
+  evidence=[lq("Most teams start by scoping agents to the implementation and validation stages, where pull requests and workflows provide natural control points.", "M2U2"),
+            lq("At that point, the agent's scoped responsibility can be considered complete.", "M2U2"),
+            lq("Validation and acceptance happen through checks, reviews, and policy controls.", "M2U2")]),
+
+Q("x4-d1-success-intent", "single", "D1", "M2U3", "analyse",
+  stem="An agent in a GitHub repository named Repo1 remediates a vulnerable package. Its pull request updates the direct dependency, and all the required checks pass. After the merge, the scanner still reports the vulnerable version, which another package pulls in as a transitive dependency.\n\n"
+       "You need to update the task contract so that this outcome counts as a failure. Which success criterion should you add?",
+  options=[
+      opt("a", "All the required checks for build, test, and lint pass on the pull request.", "Incorrect. They already passed. That criterion is necessary but not sufficient."),
+      opt("b", "The vulnerable version is no longer resolved anywhere in the dependency graph.", "Correct. The criterion states the real intent, so a transitive copy fails it."),
+      opt("c", "The agent reports high confidence that the vulnerability is fixed.", "Incorrect. The agent's confidence is not an evaluation signal."),
+      opt("d", "The pull request changes no more than three files.", "Incorrect. A size limit bounds scope but says nothing about the vulnerability."),
+  ],
+  answer=["b"],
+  explanation="Under-specified tasks produce changes that look plausible but miss the goal. Success criteria must reflect the real intent of the task, such as \"vulnerability resolved\", rather than a proxy such as \"tests passed\". Learn gives this exact failure as an example: the dependency is updated but the vulnerable version stays reachable through a transitive dependency.",
+  takeaway="\"CI passed\" is necessary, not sufficient. Write the criterion as the intent: vulnerable version gone, not tests green.",
+  evidence=[lq("When tasks are under-specified, agents can produce changes that look plausible but don't actually solve the underlying problem.", "M2U3"),
+            lq("\"CI passed\" is necessary, but not always sufficient.", "M2U3"),
+            lq("the agent might update a dependency but leave the vulnerable version reachable through a transitive dependency", "M2U3")]),
+
+Q("x4-d1-blast-radius", "multiple", "D1", "M2U2", "apply", select=2, also_units=["M6U2"],
+  stem="Your team adds a new agent to a GitHub repository named Repo1. The repository contains application code in `src/`, workflows in `.github/workflows/`, and infrastructure code in `infra/`.\n\n"
+       "You need to set architectural boundaries that reduce the blast radius of the agent. Which two actions should you perform? " + PART,
+  options=[
+      opt("a", "Limit the directories that the agent can change by using policy and ownership, such as CODEOWNERS and rulesets.", "Correct. Scoping early limits what a mistake can reach."),
+      opt("b", "Require the agent to work through pull requests, with no direct changes to the default branch.", "Correct. Pull-request-based work keeps every change reviewable."),
+      opt("c", "Give the agent write access to every repository of the organization, so that its tasks do not fail.", "Incorrect. That widens the blast radius."),
+      opt("d", "Review changes to `.github/workflows/` like application code, so that reviews stay fast.", "Incorrect. Workflow and infrastructure changes are higher risk than application code."),
+      opt("e", "Let the agent deploy to production after the checks pass, so that fixes ship sooner.", "Incorrect. Deployment is usually restricted and requires approvals."),
+  ],
+  answer=["a", "b"],
+  explanation="Architectural boundaries make agent behavior easier to reason about and audit. Scope the agent early by limiting which directories it can modify through policy and ownership, treat workflow and infrastructure changes as higher risk than application code, and prefer pull-request-based work over direct changes to the default branch.",
+  takeaway="Boundaries: limit directories by policy and ownership, PRs only, workflows and infra treated as high risk.",
+  evidence=[lq("Scope early to reduce blast radius: limit which directories an agent can modify by policy and ownership.", "M2U2"),
+            lq("Treat workflow and infra changes as higher risk than application code changes.", "M2U2"),
+            lq("Prefer PR-based work even for automation; avoid direct-to-default-branch changes.", "M2U2")]),
+
+Q("x4-d1-plan-handoff", "single", "D1", "M2U4", "apply",
+  stem="An automated orchestration in a GitHub repository named Repo1 uses a planning agent and an implementation agent. No file may be modified until a maintainer accepts the plan.\n\n"
+       "You need to enforce the boundary between planning and execution. What should you do?",
+  options=[
+      opt("a", "Run planning without tools that edit or execute, and enable them only after an explicit handoff that follows the accepted plan.", "Correct. Tool gating and a deliberate handoff make the boundary enforceable."),
+      opt("b", "Use one agent with every tool, and instruct it to finish the plan before it starts to edit files.", "Incorrect. An instruction is guidance; the agent still has the tools."),
+      opt("c", "Start the implementation agent in parallel with the planner, and discard its branch if the plan is rejected.", "Incorrect. Files are modified before the plan is accepted."),
+      opt("d", "Add a plan section to the pull request template, so that the plan is always visible to reviewers.", "Incorrect. A template makes the plan visible but does not stop execution."),
+  ],
+  answer=["a"],
+  explanation="Planning boundaries are enforced with capabilities, not intentions. A planning agent is limited to read-only tools, execution happens only after plan approval through a deliberate handoff to an implementation agent, and in automated orchestrations tools can be gated so that planning runs without tool execution until the plan is accepted.",
+  takeaway="Plan → approval → explicit handoff. Before acceptance, no tool that writes or executes.",
+  evidence=[lq("Explicit transition (or handoff) to an implementation agent. Execution should occur only after plan approval, using a deliberate handoff.", "M2U4"),
+            lq("Tool gating in orchestrators in automated orchestrations, you can force planning to run without tool execution and then enable tools only after the plan is accepted.", "M2U4")]),
+
+Q("x4-d1-contributor-statements", "statements", "D1", "M1U6", "understand",
+  stem="Your team reviews pull requests that agents open in a GitHub repository named Repo1. You apply the contributor model.\n\n" + YESNO,
+  items=[
+      {"id": "s1", "statement": "Rejecting a pull request only because an agent wrote it is an error that the contributor model avoids.", "answer": "yes",
+       "explanation": "Excessive suspicion, rejecting work because AI wrote it, is one of the two errors the model avoids."},
+      {"id": "s2", "statement": "An agent pull request whose checks pass can be merged without a review by the owners of the affected areas, because automation behaves consistently.", "answer": "no",
+       "explanation": "That is the opposite error, excessive trust. Owners still review sensitive areas."},
+      {"id": "s3", "statement": "For an agent pull request that updates a dependency and also changes configuration files, reviewers should ask whether the extra changes are justified.", "answer": "yes",
+       "explanation": "The model asks whether extra changes are justified, whether checks cover the risk, and whether the right owners reviewed them."},
+  ],
+  explanation="The contributor model evaluates agent work by the standards of the workflow, not by the novelty of the author. It avoids two opposite errors: excessive suspicion and excessive trust. A pull request from an agent answers the same questions as any other: right problem, justified scope, passing checks, the right owners, and compliance with policy.",
+  takeaway="Same standard for every author: neither \"an AI wrote it\" nor \"automation produced it\" decides the review.",
+  evidence=[lq("Excessive trust: accepting work because automation produced it.", "M1U6"),
+            lq("The contributor model says: evaluate the work by the standards of the workflow, not by the novelty of the author.", "M1U6"),
+            lq("the extra changes are justified,", "M1U6")]),
+
+# ======================= D2 · Implement tool use and environment interaction (10)
+Q("x4-d2-ide-mcp-series", "yesno", "D2", "M3U3", "evaluate", docs=["registry-restrict", "mcp-registry"],
+  scenario="Your organization uses GitHub Copilot Business. Developers use Visual Studio Code and Copilot CLI with MCP servers that they configure themselves. The security team has approved five MCP servers.\n\n"
+           "You need to ensure that only the approved servers can run in Visual Studio Code and Copilot CLI.",
+  items=[
+      {"id": "s1", "solution": "You publish the five servers in an MCP registry, set the **MCP Registry URL** policy to that registry, and select **Registry only**.", "answer": "yes",
+       "explanation": "With **Registry only**, only servers from the registry can run in supported IDEs and Copilot CLI."},
+      {"id": "s2", "solution": "You add the five servers to the MCP configuration in the Copilot settings of each repository.", "answer": "no",
+       "explanation": "The repository MCP configuration is used by Copilot cloud agent and Copilot code review. It does not restrict what developers run locally."},
+      {"id": "s3", "solution": "You publish the five servers in an MCP registry, set the **MCP Registry URL** policy to that registry, and select **Allow all**.", "answer": "no",
+       "explanation": "With **Allow all**, the registry only makes the servers discoverable. Every other server can still run."},
+  ],
+  explanation="A registry and an allow list solve different problems: the registry makes approved servers discoverable, and the allow list decides which servers are permitted. In the Copilot policies, **Registry only** turns the registry into the allow list for IDEs and Copilot CLI, and it also blocks Copilot connectors.",
+  takeaway="Discover → MCP Registry URL + Allow all. Enforce in IDE and CLI → Registry only. The cloud agent is configured per repository.",
+  evidence=[lq("Allow list decides which servers are permitted", "M3U3"),
+            dq("**Allow all**: No restrictions. All MCP servers can be used.", "registry-restrict"),
+            dq("**Registry only**: Only servers from the registry may run", "registry-restrict")]),
+
+Q("x4-d2-agent-profile-mcp", "dropdown", "D2", "M2U7", "apply", also_units=["M3U3"], docs=["custom-agents"],
+  stem="You create a custom agent named `incident-triager` for Copilot cloud agent in a GitHub repository named Repo1. The agent uses a local Sentry MCP server that runs with `npx`. The server needs an access token, which is stored as an Agents secret named `COPILOT_MCP_SENTRY_TOKEN`. The agent must be able to call only the `get_issue_details` tool of the server.\n\n"
+       "You need to complete the agent profile. How should you complete the configuration?",
+  template="---\nname: incident-triager\ndescription: Triages production errors reported in Sentry\ntools: [\"read\", \"search\", \"[[tool]]\"]\nmcp-servers:\n  sentry:\n    type: '[[type]]'\n    command: 'npx'\n    args: ['@sentry/mcp-server@latest']\n    tools: [\"*\"]\n    env:\n      SENTRY_ACCESS_TOKEN: [[secret]]\n---\nInvestigate the error, find the failing code path, and propose a fix in a pull request.\n",
+  blanks={
+      "tool": {"options": ["get_issue_details", "sentry/*", "sentry/get_issue_details"], "answer": "sentry/get_issue_details",
+               "rationale": "In the agent's `tools`, an MCP tool is named `server/tool`. `sentry/*` would enable every tool of the server, and the bare name does not identify the server."},
+      "type": {"options": ["http", "local", "sse"], "answer": "local",
+               "rationale": "A server that the agent starts with a command is `local`. `http` and `sse` are for remote servers."},
+      "secret": {"options": ["${{ secrets.COPILOT_MCP_SENTRY_TOKEN }}", "${{ secrets.SENTRY_TOKEN }}", "COPILOT_MCP_SENTRY_TOKEN"], "answer": "${{ secrets.COPILOT_MCP_SENTRY_TOKEN }}",
+                 "rationale": "Agent profiles accept `${{ secrets.NAME }}` for Agents secrets, and the name must be the one stored. A bare name is a literal string."},
+  },
+  explanation="MCP servers extend what an agent can do, so they are scoped like tools: prefer a narrow subset over wildcards. In an agent profile, `mcp-servers` is the YAML form of the repository MCP configuration, and the agent-level `tools` list decides which of the server's tools the agent may call. Secrets come from Agents secrets, referenced as `${{ secrets.NAME }}` or `$NAME`.",
+  takeaway="Profile MCP: `mcp-servers` (YAML) + `tools: [\"server/tool\"]` + `${{ secrets.COPILOT_MCP_… }}`.",
+  evidence=[lq("Namespace control: prefer enabling a narrow tool subset rather than broad wildcards.", "M2U7"),
+            dq("Tool names from specific MCP servers can be prefixed with the server name followed by a `/`.", "custom-agents"),
+            dn("GitHub Docs: in an agent profile, `${{ secrets.COPILOT_MCP_ENV_VAR_VALUE }}` and `${{ vars.COPILOT_MCP_ENV_VAR_VALUE }}` are supported in addition to the `$COPILOT_MCP_ENV_VAR_VALUE` syntax of the repository configuration.", "custom-agents")]),
+
+Q("x4-d2-cli-deny-precedence", "single", "D2", "M6U4", "apply", also_units=["M3U4"], docs=["cli-ref"],
+  stem="A workflow in a GitHub repository named Repo1 runs Copilot CLI in programmatic mode with the following command:\n\n"
+       "```bash\ncopilot -p \"Fix the failing tests and commit the fix\" --allow-all --deny-tool='shell(git push)'\n```\n\n"
+       "During the run, the agent tries to run `git push`. You need to predict the result. Which result should you expect?",
+  options=[
+      opt("a", "The command is allowed, because `--allow-all` approves every tool.", "Incorrect. Deny rules win over allow rules."),
+      opt("b", "The command is denied, because deny rules take precedence over allow rules.", "Correct. `--deny-tool` wins even when `--allow-all` is set."),
+      opt("c", "The run pauses and waits for a user to approve the command.", "Incorrect. A programmatic run cannot show an approval prompt."),
+      opt("d", "The command is allowed if the job's `GITHUB_TOKEN` has `contents: write`.", "Incorrect. Token permissions do not decide which tools the CLI may use."),
+  ],
+  answer=["b"],
+  explanation="The execution context of a CI run needs explicit tool limits, because nobody is there to approve requests. Copilot CLI evaluates permission rules with deny before allow: a `--deny-tool` rule blocks the matching command even when `--allow-all` grants everything else. Token permissions are a separate layer that limits what the command could do on GitHub.",
+  takeaway="Copilot CLI: deny always beats allow, even with `--allow-all`.",
+  evidence=[lq("medium/high-risk actions (editing, execution) should require approval", "M6U4"),
+            dq("Deny rules always take precedence over allow rules, even when `--allow-all` is set.", "cli-ref")]),
+
+Q("x4-d2-rollback", "single", "D2", "M3U5", "apply", docs=["revert-pr"],
+  stem="An agent's pull request in a GitHub repository named Repo1 was merged into `main` yesterday. Today the checkout flow fails, and the cause is the agent's change. The ruleset for `main` requires pull requests and blocks force pushes.\n\n"
+       "You need to roll back the change and keep a reviewable record of the rollback. What should you do?",
+  options=[
+      opt("a", "Close the agent's pull request, so that its changes are removed from `main`.", "Incorrect. The pull request is already merged; closing it changes nothing."),
+      opt("b", "Reset `main` to the commit before the merge and force push it.", "Incorrect. The ruleset blocks force pushes, and the history would be rewritten."),
+      opt("c", "Revert the merged pull request, and merge the revert pull request that GitHub creates.", "Correct. The revert is a new pull request that goes through the same review and checks."),
+      opt("d", "Delete the agent's branch, so that the merged commits are removed.", "Incorrect. Deleting a branch does not remove commits that are already in `main`."),
+  ],
+  answer=["c"],
+  explanation="Rollback for agent work is designed in: branch isolation and review before merge stop most problems, and closing the pull request discards unmerged work. After a merge, the change is reverted. On GitHub, reverting a merged pull request creates a new pull request that reverts the merge commit, so the rollback is reviewed and recorded like any change.",
+  takeaway="Not merged → close the PR. Merged → Revert, which creates a new PR.",
+  evidence=[lq("Closing or discarding the pull request", "M3U5"),
+            lq("Reverting commits if changes are merged", "M3U5"),
+            dq("Reverting a merged pull request creates a new pull request that reverts the original merge commit.", "revert-pr")]),
+
+Q("x4-d2-context-statements", "statements", "D2", "M3U4", "understand",
+  stem="A GitHub repository named Repo1 has a custom agent defined in `.github/agents/reviewer.agent.md`. Copilot cloud agent runs the agent on tasks.\n\n" + YESNO,
+  items=[
+      {"id": "s1", "statement": "The branch that Copilot pushes to is decided by the system that runs the agent, not by the agent profile.", "answer": "yes",
+       "explanation": "Branch-based scope is always enforced by the execution context, not by the custom agent."},
+      {"id": "s2", "statement": "The agent profile can restrict which actions the agent can perform by listing its `tools`.", "answer": "yes",
+       "explanation": "Custom agents define what actions they can perform through their tools."},
+      {"id": "s3", "statement": "The agent profile can make the agent run in an isolated environment that other sessions cannot reach.", "answer": "no",
+       "explanation": "Execution isolation is not defined by the custom agent; the system that runs it provides it."},
+  ],
+  explanation="Control is layered. The execution context, such as Copilot cloud agent or a workflow, decides the repository, branch, pull request behavior and isolation. Inside that boundary, the custom agent configuration decides what the agent can access and do: its tools, its focus, and its instructions.",
+  takeaway="Execution context: repository, branch, PR behavior, isolation. Custom agent: tools, focus, instructions.",
+  evidence=[lq("Repository scope defines where the agent operates, while custom agent configuration defines what the agent can access and do within that boundary.", "M3U4"),
+            lq("Branch-based scope is always enforced by the execution context, not the custom agent itself.", "M3U4")]),
+
+Q("x4-d2-mcp-expansion", "multiple", "D2", "M2U7", "apply", select=2, docs=["mcp-config"],
+  stem="Your team wants Copilot cloud agent in a GitHub repository named Repo1 to use a remote MCP server that exposes 40 tools. The agent's tasks need two of them, both read-only.\n\n"
+       "You need to add the server while limiting the risk. Which two actions should you perform? " + PART,
+  options=[
+      opt("a", "List only the two read-only tools in the `tools` property of the server.", "Correct. A narrow subset limits what the agent can do."),
+      opt("b", "Set `tools` to `[\"*\"]`, so that tasks do not fail when they need another tool later.", "Incorrect. A wildcard enables all 40 tools."),
+      opt("c", "Review the change to the MCP configuration like a high-risk dependency, with approval from the platform team.", "Correct. Expanding MCP tools increases the blast radius."),
+      opt("d", "Add a sentence to the custom instructions that tells the agent to use only two tools.", "Incorrect. Instructions guide; the configuration enforces."),
+      opt("e", "Add the server's domain to the firewall allowlist, so that only that server can be reached.", "Incorrect. The firewall does not filter configured MCP servers."),
+  ],
+  answer=["a", "c"],
+  explanation="MCP servers extend an agent's capabilities, so each one is a governance decision. Enable a narrow tool subset rather than broad wildcards, and treat adding or expanding MCP tools like a high-risk dependency. GitHub Docs make the same recommendation: allowlist specific read-only tools.",
+  takeaway="New MCP server: allowlist the few tools needed, and review the change like a risky dependency.",
+  evidence=[lq("Namespace control: prefer enabling a narrow tool subset rather than broad wildcards.", "M2U7"),
+            lq("Adding or expanding MCP tools increases blast radius and should be reviewed like a high-risk dependency.", "M2U7"),
+            dq("We strongly recommend that you allowlist specific read-only tools", "mcp-config")]),
+
+Q("x4-d2-test-agent-tools", "single", "D2", "M2U7", "apply", also_units=["M3U4"], docs=["custom-agents"],
+  stem="You create a custom agent named `test-writer` for Copilot cloud agent in a GitHub repository named Repo1. The agent must read the code, search the repository, create test files, and run `dotnet test`. It must not fetch content from the web.\n\n"
+       "You need to configure the tools of the agent. Which `tools` property should you use?",
+  options=[
+      opt("a", "No `tools` property, which lets the agent choose the tools it needs", "Incorrect. An omitted list enables all tools."),
+      opt("b", "`tools: [\"read\", \"search\", \"edit\"]`", "Incorrect. Without `execute`, the agent cannot run `dotnet test`."),
+      opt("c", "`tools: [\"read\", \"search\", \"edit\", \"execute\"]`", "Correct. The list covers every need and nothing more."),
+      opt("d", "`tools: [\"read\", \"search\", \"edit\", \"execute\", \"web\"]`", "Incorrect. `web` fetches content from URLs, which the agent must not do."),
+  ],
+  answer=["c"],
+  explanation="Required tools follow from the task: reading and searching need `read` and `search`, creating files needs `edit`, and running tests needs `execute`. Least privilege means listing exactly those tools, because an omitted list enables every tool and an extra alias adds capabilities the task does not need.",
+  takeaway="Derive the tool list from the task: read, search, edit, execute, and nothing else.",
+  evidence=[lq("Capability boundary: which tools are allowed (prefer allowlists)", "M2U7"),
+            dq("Execute a command in the appropriate shell for the operating system.", "custom-agents"),
+            dq("If unset, defaults to all tools.", "custom-agents"),
+            dq("Allows fetching content from URLs and performing a web search", "custom-agents")]),
+
+Q("x4-d2-branch-scope", "single", "D2", "M3U4", "apply", docs=["use-agent", "agent-risks"],
+  stem="A developer opens a pull request in a GitHub repository named Repo1. A reviewer leaves several comments. The developer wants Copilot cloud agent to address the comments in the same pull request, without a second pull request.\n\n"
+       "You need to start the work. What should you do?",
+  options=[
+      opt("a", "Assign the issue that the pull request closes to Copilot.", "Incorrect. Copilot would start a new session on a new `copilot/` branch."),
+      opt("b", "Start a task from the Agents tab that names the pull request.", "Incorrect. A new task works on its own branch and opens its own pull request."),
+      opt("c", "Mention `@copilot` in a comment on the pull request, and describe the changes.", "Correct. Copilot pushes the commits to the pull request's branch."),
+      opt("d", "Add Copilot as a reviewer of the pull request.", "Incorrect. A review from Copilot comments on the code but does not change it."),
+  ],
+  answer=["c"],
+  explanation="Branch scope is set by how the session starts. A new task gets a new `copilot/` branch, and the agent can push only to that branch. A mention of `@copilot` on an existing pull request, including one that a person created, gives Copilot write access to that pull request's branch, so the changes land in the same pull request.",
+  takeaway="New task → new `copilot/` branch. `@copilot` on an existing PR → that PR's branch.",
+  evidence=[lq("Branch-based scope is always enforced by the execution context, not the custom agent itself.", "M3U4"),
+            dq("This works on pull requests created by", "use-agent"),
+            dq("pushes commits directly to the pull request branch.", "use-agent"),
+            dq("has write access to the pull request's branch.", "agent-risks")]),
+
+# ======================= D3 · Manage memory, state, and execution (6)
+Q("x4-d3-store-where", "match", "D3", "M5U2", "apply",
+  stem="An agent works on a feature in a GitHub repository named Repo1. You decide where each kind of information should be kept.\n\n"
+       "Where should you store each kind of information?",
+  choices=[{"id": "issue", "text": "The issue or the pull request description"}, {"id": "instr", "text": "Instructions or a reusable skill"},
+           {"id": "none", "text": "Not stored"}, {"id": "chat", "text": "The agent's chat session only"}],
+  targets=[
+      {"id": "t1", "text": "Acceptance criteria and the decisions made during the task", "answer": "issue", "rationale": "Requirements, plans and decisions belong in durable artifacts such as issues and pull request descriptions."},
+      {"id": "t2", "text": "The steps to release a new version, which every release follows", "answer": "instr", "rationale": "Repeatable processes become instructions or reusable skills."},
+      {"id": "t3", "text": "The output of each intermediate search the agent ran", "answer": "none", "rationale": "Information that does not affect the outcome is not stored."},
+  ],
+  explanation="Memory is scoped to what the task needs. Requirements, acceptance criteria, plans and decisions go into durable artifacts so the agent can revisit them; repeatable processes go into instructions or skills so they are not redefined every time; temporary intermediate steps and duplicated context are not stored, because they only add noise and conflicts.",
+  takeaway="Goal and decisions → issue or PR. Repeatable process → instructions or skill. Intermediate noise → nowhere.",
+  evidence=[lq("Requirements and acceptance criteria should be stored in durable artifacts such as issues or pull request descriptions.", "M5U2"),
+            lq("Repeatable processes should be stored as instructions or reusable skills.", "M5U2"),
+            lq("Information that does not affect the outcome should not be stored.", "M5U2")]),
+
+Q("x4-d3-run-state", "single", "D3", "M5U3", "apply",
+  stem="An agent's session on pull request #57 in a GitHub repository named Repo1 stopped before the task was complete. The pull request has three commits, and CI ran on each push. You restart the agent.\n\n"
+       "You need to ensure that the agent resumes from the current validation state without repeating work. Which artifact should the agent read first?",
+  options=[
+      opt("a", "The first workflow run of the pull request, which shows the original failures", "Incorrect. It describes an old commit."),
+      opt("b", "The latest workflow run for the pull request's head commit, with its job results and artifacts", "Correct. It shows what passes and what still fails on the current code."),
+      opt("c", "The transcript of the previous chat session, copied into the new prompt", "Incorrect. Copied context is not durable state and can be stale."),
+      opt("d", "The agent's own summary of what it believes it finished", "Incorrect. The agent's belief is not evidence."),
+  ],
+  answer=["b"],
+  explanation="State tracks what has been done, what was decided, and what remains. In GitHub, workflow runs capture validation results: the run for the head commit tells the agent which jobs pass and where it still fails, so it continues from there. A run for an older commit, or a copied transcript, describes a state that no longer exists.",
+  takeaway="Validation state = the latest run on the PR's head commit.",
+  evidence=[lq("State tracks what has been done, what decisions were made, and what remains.", "M5U3"),
+            lq("Using workflow runs to capture validation results", "M5U3")]),
+
+Q("x4-d3-durable-refs", "multiple", "D3", "M5U4", "apply", select=2,
+  stem="A developer starts a task in Visual Studio Code, continues it in Copilot CLI, and hands it to Copilot cloud agent. Each environment must work from the same state.\n\n"
+       "You need to share the agent state across the environments. Which two references should you use? " + PART,
+  options=[
+      opt("a", "The pull request number and the branch name", "Correct. Any environment can retrieve the same state from them."),
+      opt("b", "The chat transcript from Visual Studio Code, pasted into each prompt", "Incorrect. Copied context drifts from the source of truth."),
+      opt("c", "The link to the latest workflow run", "Correct. It points to the current validation results."),
+      opt("d", "A notes file on the developer's computer that is not committed", "Incorrect. Other environments cannot read it."),
+      opt("e", "A screenshot of the last test results", "Incorrect. It is a copy that cannot be checked or updated."),
+  ],
+  answer=["a", "c"],
+  explanation="Agent state is shared through durable references, not copied context. Pull request numbers, branch names, commit SHAs, workflow run links and issue URLs let any tool or environment retrieve the same state from GitHub, the source of truth. Copies, such as pasted transcripts or screenshots, freeze a moment and drift.",
+  takeaway="Share references (PR, branch, SHA, run link), never copies.",
+  evidence=[lq("Agent state should be shared using durable references, not copied context.", "M5U4"),
+            lq("Pull request numbers and branch names", "M5U4"),
+            lq("Workflow run links", "M5U4")]),
+
+Q("x4-d3-reanchor", "single", "D3", "M5U4", "apply", also_units=["M5U3"],
+  stem="A developer works on a pull request in a GitHub repository named Repo1 with Copilot CLI. During review, the team decides to keep the existing caching layer and records the decision in the pull request description. The developer then hands the task to Copilot cloud agent, which still removes the caching layer.\n\n"
+       "You need to prevent the agent from acting on stale context. What should the agent do when it switches environments?",
+  options=[
+      opt("a", "Continue from the last prompt of the Copilot CLI session, which led to the current changes.", "Incorrect. That prompt predates the decision."),
+      opt("b", "Ask the developer to repeat the decision in the chat before the agent continues.", "Incorrect. Decisions held only in chat are lost between sessions."),
+      opt("c", "Store the decision as a user preference in Copilot Memory, so that every tool can recall it.", "Incorrect. The decision belongs to this pull request, not to a person's preferences."),
+      opt("d", "Re-anchor to GitHub state: read the current pull request description, its latest commits, and its checks.", "Correct. The pull request holds the current decisions."),
+  ],
+  answer=["d"],
+  explanation="Continuity depends on one source of truth. When an agent moves between environments, it re-anchors to GitHub state, where the pull request description holds the current plan and decisions and the checks show the latest validation. Context carried over from another tool reflects the moment it was copied, not the decisions taken since.",
+  takeaway="Switching environments → re-read the PR (description, commits, checks) before acting.",
+  evidence=[lq("When switching between environments, the agent should always re-anchor to GitHub state.", "M5U4"),
+            lq("Pull requests are the central place to track state during agent workflows.", "M5U3")]),
+
+Q("x4-d3-memory-validation", "statements", "D3", "M5U2", "understand", docs=["memory"],
+  stem="Copilot Memory is enabled for a GitHub repository named Repo1. Copilot has stored several repository facts with citations.\n\n" + YESNO,
+  items=[
+      {"id": "s1", "statement": "Before Copilot uses a repository fact, it checks the fact's citations against the current branch.", "answer": "yes",
+       "explanation": "Copilot checks the fact's citations against the current branch to judge whether it is still accurate."},
+      {"id": "s2", "statement": "Because Copilot validates its facts, a stored fact is guaranteed to be applied in every session.", "answer": "no",
+       "explanation": "The validation is a judgment, not a guarantee. A rule that must always apply belongs in custom instructions."},
+      {"id": "s3", "statement": "A memory that is downvoted past a threshold is no longer used and is deleted after a period of disuse.", "answer": "yes",
+       "explanation": "Copilot upvotes memories it can validate and downvotes wrong or outdated ones; past a threshold they stop being used."},
+  ],
+  explanation="Long-term memory must stay accurate, or it becomes stale context. Copilot Memory does not treat a stored fact as permanently true: it checks citations before use and rates each memory by whether it still holds. Because that check is the model's judgment, Docs advises custom instructions for anything that must always be followed.",
+  takeaway="Copilot Memory: citations checked, facts voted up or down, no guarantee; must-follow rules go in instructions.",
+  evidence=[lq("External memory is stored outside the agent in durable systems.", "M5U2"),
+            dq("it checks the fact's citations against the current branch to judge whether the information is still accurate.", "memory"),
+            dq("a stored fact should not be relied on as a rule that will always be followed.", "memory"),
+            dq("Memories that are downvoted past a threshold are no longer used and will be deleted after a period of disuse.", "memory")]),
+
+Q("x4-d3-decision-anchor", "single", "D3", "M5U3", "apply", also_units=["M5U2"],
+  stem="Halfway through a task in a GitHub repository named Repo1, the team decides that an agent must use SQL migration scripts instead of Entity Framework migrations. The work will continue over several sessions, and other agents may pick it up.\n\n"
+       "You need to make sure that the decision persists across sessions. What should you do?",
+  options=[
+      opt("a", "Tell the agent in the current chat session, so that it remembers the decision.", "Incorrect. Chat context does not survive the session."),
+      opt("b", "Record the decision in the pull request description, and link the commits that implement it.", "Correct. The pull request is the state anchor that every session reads."),
+      opt("c", "Save the decision as a user preference in Copilot Memory for the developer.", "Incorrect. User preferences follow one person, not the task."),
+      opt("d", "Mention the decision in the message of the next commit.", "Incorrect. A commit message is easy to miss and is not where the plan lives."),
+  ],
+  answer=["b"],
+  explanation="Pull requests are the central place to track state during agent workflows. Keeping the plan and decisions in the pull request description, updated when they change and linked to commits and runs, lets any later session or agent continue without reinterpreting earlier steps.",
+  takeaway="Decisions change → update the PR description. Nothing critical only in chat.",
+  evidence=[lq("Pull requests are the central place to track state during agent workflows.", "M5U3"),
+            lq("Plans and decisions should also be stored in the same locations.", "M5U2")]),
+]
