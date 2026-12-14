@@ -113,6 +113,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .doc p, .doc ul, .doc ol { margin: 0 0 10px; line-height: 1.55; }
 .doc ul, .doc ol { padding-left: 22px; }
 .doc li { margin: 4px 0; }
+.doc li > ul, .doc li > ol { margin: 4px 0 0; }
 .doc hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .doc code { font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
 .doc pre.code { background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.5; white-space: pre; margin: 0 0 12px; }
@@ -799,6 +800,7 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
     ["GH600-GUIA-EXAMEN-M4.md", "M4 · Multi-agent orchestration (D5)", "M4"],
     ["GH600-GUIA-EXAMEN-M5.md", "M5 · Memory, state and evaluation (D3, D4)", "M5"],
     ["GH600-GUIA-EXAMEN-M6.md", "M6 · Governance and guardrails (D6)", "M6"],
+    ["GH600-CHULETA-TOKENS-PR-AGENTES.md", "Chuleta · Tokens, PR de agentes y workflows", null],
   ];
   let guideDoc = (() => { const f = storeGet(GUIDE_DOC_KEY); return EXAM_GUIDES.some((g) => g[0] === f) ? f : null; })();
   const guideCache = {};
@@ -838,11 +840,15 @@ pre.example { background: var(--code-bg); border: 1px solid var(--line); border-
       if (item.test(l)) {
         const ordered = /^\s*\d+\./.test(l), items = [];
         while (i < lines.length && lines[i].trim() && !/^```/.test(lines[i]) && !/^#{1,4}\s/.test(lines[i])) {
-          if (item.test(lines[i])) items.push(lines[i].replace(item, "")); else items[items.length - 1] += " " + lines[i].trim();
+          const ln = lines[i], nested = /^\s{2,}/.test(ln) && items.length;
+          if (item.test(ln) && nested) { const it = items[items.length - 1]; if (!it.subs.length) it.subOl = /^\s*\d+\./.test(ln); it.subs.push(ln.replace(item, "")); }
+          else if (item.test(ln)) items.push({ text: ln.replace(item, ""), subs: [], subOl: false });
+          else { const it = items[items.length - 1]; if (it.subs.length) it.subs[it.subs.length - 1] += " " + ln.trim(); else it.text += " " + ln.trim(); }
           i++;
         }
         const tag = ordered ? "ol" : "ul";
-        out.push("<" + tag + ">" + items.map((x) => "<li>" + inlineDoc(x) + "</li>").join("") + "</" + tag + ">");
+        const sub = (it) => it.subs.length ? "<" + (it.subOl ? "ol" : "ul") + ">" + it.subs.map((x) => "<li>" + inlineDoc(x) + "</li>").join("") + "</" + (it.subOl ? "ol" : "ul") + ">" : "";
+        out.push("<" + tag + ">" + items.map((x) => "<li>" + inlineDoc(x.text) + sub(x) + "</li>").join("") + "</" + tag + ">");
         continue;
       }
       const para = [];
