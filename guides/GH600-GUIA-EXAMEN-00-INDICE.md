@@ -99,6 +99,7 @@ Si solo tienes dos horas, repasa esto. Cada tema enlaza a la guía donde se desa
 - **Practice mode** con un examen completo, y al terminar **Practise again → Mistakes**.
 - **Exam mode** para medir. Objetivo antes de presentarte: **≥ 850 de forma estable** en preguntas que no hayas visto.
 - Pantallas por módulo en los tres exámenes: M1 17, M2 32, M3 32, M4 30, M5 47, M6 32.
+- **Drill 1** (10 preguntas, 25 minutos): las páginas de GitHub Docs que el study guide enlaza como documentación y que los tres exámenes no cubrían: agentes de organización, custom agents del Copilot SDK, el perfil *implementation planner* y la guía de guardrails de Copilot en la nube.
 - El examen 3 tiene 70 pantallas: las 52 con el formato del examen real (incluido el caso práctico) y, detrás, 18 de refuerzo sobre detalles de GitHub Docs. Para ensayar solo el formato real: *Number of questions* 41, sin *Shuffle question order* y 120 minutos.
 
 ---

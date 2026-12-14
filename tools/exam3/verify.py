@@ -1,8 +1,9 @@
 """Quality gate for an exam bank: structure, counts, verbatim quotes, source links, Microsoft-style lint.
-Usage: python3 verify.py BANK.json [--expect D1=11,D2=13,...]"""
+Usage: python3 verify.py BANK.json [--expect D1=11,D2=13,...] [--drill]"""
 import json, re, sys, os, glob, collections
 
 BANK = sys.argv[1]
+DRILL = "--drill" in sys.argv  # a short drill is not weighted like the exam: domain shares become warnings
 # LEARN_DIR: one file per Learn unit, first line "URL: <unit url>", then the unit text as fetched (not kept in this repository: it is Microsoft's content).
 # DOCS_DIR: a clone of github/docs (content/ and data/reusables/).
 LEARN_DIR = os.environ.get("GH600_LEARN_DIR", "/home/claude/gh600-exam/learn/")
@@ -35,7 +36,7 @@ print("by type:", dict(bytype))
 WEIGHTS = {"D1": (15, 20), "D2": (20, 25), "D3": (10, 15), "D4": (15, 20), "D5": (15, 20), "D6": (10, 15)}
 for d, (lo, hi) in WEIGHTS.items():
     pct = 100 * bydom[d] / len(screens)
-    if not lo <= pct <= hi: errs.append("domain %s is %.1f%%, outside %d-%d%%" % (d, pct, lo, hi))
+    if not lo <= pct <= hi: (warns if DRILL else errs).append("domain %s is %.1f%%, outside %d-%d%%" % (d, pct, lo, hi))
 
 # ---------- structure ----------
 ids = [q["id"] for q in bank["questions"]]

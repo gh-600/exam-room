@@ -14,5 +14,9 @@
   {
     "title": "Full exam 3 · 70 questions · 68 lessons · 160 minutes",
     "file": "banks/exam3.json"
+  },
+  {
+    "title": "Drill 1 · Study guide Docs pages · 10 questions · 10 lessons · 25 minutes",
+    "file": "banks/drill1.json"
   }
 ]

@@ -1,0 +1,1099 @@
+{
+ "title": "GH-600 · Drill 1 · Study guide Docs pages · 10 questions and 10 lessons",
+ "version": 1,
+ "author": "Claude. Ten questions on the GitHub Docs pages that the GH-600 study guide lists as documentation and that exams 1 to 3 did not test. Answers checked against the GitHub Docs source of 14 December 2026. A drill, not a full exam: the domains are not weighted. Not reviewed by an independent expert.",
+ "passingScore": 700,
+ "durationMinutes": 25,
+ "domains": {
+  "D1": "Agent architecture and SDLC",
+  "D2": "Tool use and environment interaction",
+  "D3": "Memory, state and execution",
+  "D4": "Evaluation, error analysis and tuning",
+  "D5": "Multi-agent coordination",
+  "D6": "Guardrails and accountability"
+ },
+ "modules": {
+  "M1": {
+   "title": "Foundations of agentic AI in GitHub",
+   "url": "https://learn.microsoft.com/en-us/training/modules/foundations-agentic-ai/",
+   "units": {
+    "U2": "Define agentic AI in the SDLC",
+    "U3": "Explain the agent lifecycle: plan, act, evaluate",
+    "U4": "Describe GitHub as the system of record and control plane",
+    "U5": "Identify responsibilities, risks, anti-patterns, and traceability needs",
+    "U6": "Apply the contributor model to agent-generated work"
+   }
+  },
+  "M2": {
+   "title": "Design agent architecture and SDLC integration",
+   "url": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/",
+   "units": {
+    "U2": "Map agent responsibilities to the SDLC",
+    "U3": "Define inputs, outputs, and success criteria",
+    "U4": "Separate planning, reasoning, and execution",
+    "U5": "Pull request governance controls",
+    "U6": "Build reliable workflows",
+    "U7": "Control and operate agents"
+   }
+  },
+  "M3": {
+   "title": "Agent tooling, MCP and execution environments",
+   "url": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/",
+   "units": {
+    "U2": "How agents interact with GitHub APIs and workflows",
+    "U3": "MCP servers, registries, and allow lists",
+    "U4": "Execution context and boundaries",
+    "U5": "Agent execution limits and protections"
+   }
+  },
+  "M4": {
+   "title": "Multi-agent systems and orchestration",
+   "url": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/",
+   "units": {
+    "U2": "Define multi-agent responsibilities in the SDLC",
+    "U3": "Orchestrate agents using GitHub workflows",
+    "U4": "Isolate execution",
+    "U5": "Detect and resolve conflicts",
+    "U6": "Make the system observable",
+    "U7": "Operate reliably at scale"
+   }
+  },
+  "M5": {
+   "title": "Memory, state and evaluation",
+   "url": "https://learn.microsoft.com/en-us/training/modules/memory-state-evaluation/",
+   "units": {
+    "U2": "Implement agent memory strategies",
+    "U3": "Persist agent state and manage context drift",
+    "U4": "Ensure continuity across tools and environments",
+    "U5": "Define evaluation signals and enforce quality gates",
+    "U6": "Analyze agent failures and improve behavior"
+   }
+  },
+  "M6": {
+   "title": "Governance, guardrails and operations",
+   "url": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/",
+   "units": {
+    "U2": "Define risk-based autonomy and action boundaries",
+    "U3": "Enforce governance with GitHub controls",
+    "U4": "Design human-in-the-loop workflows",
+    "U5": "Control agent capabilities using least privilege",
+    "U6": "Make actions observable, traceable, and auditable",
+    "U7": "Maintain governance and operational reliability"
+   }
+  }
+ },
+ "nuggets": [
+  {
+   "id": "M2-U4-C1",
+   "module": "M2",
+   "unit": "U4",
+   "domain": "D4",
+   "skill": "Revise instructions, workflows, or constraints",
+   "status": "confirmed",
+   "title": "A planner that writes its plan as a file needs `edit`, never `execute`",
+   "body": "The failure is a constraint problem, not a reasoning error: the agent cannot write files, so the fix is in its tool list. Learn's rule that a planning agent should be read-only fits plans that live in a pull request description or an issue comment. When the plan is a file, the agent needs `edit`, which is why the implementation planner in GitHub Docs uses `read`, `search` and `edit`, and still has no `execute`.\n\n**Remember:** Plan in the PR or issue → `read`, `search`. Plan as a file → add `edit`. Never `execute` for a planner.",
+   "watch": "An instruction cannot add a tool that the profile does not grant.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/4-plan-reason-execution",
+   "sources": [
+    "https://docs.github.com/en/copilot/tutorials/customization-library/custom-agents/implementation-planner",
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration"
+   ],
+   "depth": "- \"tools: [\"read\", \"search\", \"edit\"]\"\n- \"Create markdown files with structured plans that development teams can follow\"\n- \"Execute a command in the appropriate shell for the operating system.\"\n- \"If unset, defaults to all tools.\""
+  },
+  {
+   "id": "M3-U3-C1",
+   "module": "M3",
+   "unit": "U3",
+   "domain": "D2",
+   "skill": "Configure agent tool permissions",
+   "status": "confirmed",
+   "title": "Give an MCP server to one SDK agent with its own `mcpServers`",
+   "body": "Controlling MCP is about who gets which tools, not only about connecting them. In the Copilot SDK, each custom agent can carry its own `mcpServers`, so a sensitive data source reaches only the agent that needs it. A server defined on the session becomes a session tool, available to the main agent and to every custom agent without an explicit `tools` list.\n\n**Remember:** One agent needs a server → put it in that agent's `mcpServers`, not on the session.",
+   "watch": "A server on the session is a session tool, not a private one.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/3-model-context-protocol-servers-registries-allow-lists",
+   "sources": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents"
+   ],
+   "depth": "- \"Each custom agent can have its own MCP (Model Context Protocol) servers, giving it access to specialized data sources\"\n- \"MCP server configurations specific to this agent\"\n- \"When `tools` is `null` or omitted, the agent inherits access to all tools configured on the session.\""
+  },
+  {
+   "id": "M3-U4-C1",
+   "module": "M3",
+   "unit": "U4",
+   "domain": "D2",
+   "skill": "Configure agent tool permissions",
+   "status": "confirmed",
+   "title": "Custom agents in the Copilot SDK: `tools`, `infer` and `agent`",
+   "body": "In the Copilot SDK, a custom agent is a configuration object attached to the session: a `name` and a `prompt`, plus optional `tools`, `mcpServers` and `infer`. Least privilege is set per agent with an explicit `tools` list, because an omitted or `null` list inherits every session tool. Note that the SDK uses the runtime's tool names (`grep`, `glob`, `view`, `edit`, `bash`), not the aliases of agent profiles (`read`, `search`, `edit`, `execute`).\n\n**Remember:** SDK agent: explicit `tools` for least privilege, `infer: false` for explicit-only agents, `agent` on the session to pre-select one.",
+   "watch": "An omitted or `null` `tools` list inherits every session tool.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/4-execution-context-boundaries",
+   "sources": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents"
+   ],
+   "depth": "- \"When `tools` is `null` or omitted, the agent inherits access to all tools configured on the session.\"\n- \"Set `infer: false` to prevent the runtime from auto-selecting an agent\"\n- \"Name of the custom agent to pre-select at session creation.\""
+  },
+  {
+   "id": "M4-U2-C1",
+   "module": "M4",
+   "unit": "U2",
+   "domain": "D5",
+   "skill": "Apply an orchestration pattern to coordinate multiple agents",
+   "status": "confirmed",
+   "title": "Agent-exclusive tools: `defaultAgent.excludedTools` forces delegation",
+   "body": "An orchestrator works when each agent has a clear role. Agent-exclusive tools enforce that role in the Copilot SDK: a tool listed in `defaultAgent.excludedTools` stays registered but is hidden from the main agent, so the main agent has to delegate to a sub-agent that lists the tool. Session-level `availableTools` and `excludedTools` apply to everyone, and a session-level exclusion takes precedence.\n\n**Remember:** Hide a heavy tool from the main agent only → `defaultAgent.excludedTools`; the sub-agent that lists it keeps it.",
+   "watch": "A session-level exclusion wins and blocks the tool for everyone.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/2-multi-agent-responsibilities",
+   "sources": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents"
+   ],
+   "depth": "- \"Use the `defaultAgent` property on the session configuration to hide specific tools from the default agent\"\n- \"These tools are hidden from the main agent but available to sub-agents\"\n- \"the session-level exclusion takes precedence\""
+  },
+  {
+   "id": "M4-U7-C1",
+   "module": "M4",
+   "unit": "U7",
+   "domain": "D5",
+   "skill": "Apply an orchestration pattern to coordinate multiple agents",
+   "status": "confirmed",
+   "title": "Sub-agents: isolated context, no inherited skills, manual-only selection",
+   "body": "Sub-agents are an isolation mechanism: each one runs in its own context, with its own prompt, the tools that its configuration allows, and only the skills that it declares, because skills are not inherited from the parent. Selection is a separate control. A profile with `disable-model-invocation: true` cannot be picked automatically, which also means an orchestrator cannot call it as a sub-agent, a common cause of orchestration failures.\n\n**Remember:** Sub-agent: isolated context, own tools, no inherited skills. Manual-only agent: `disable-model-invocation: true` in a profile, `infer: false` in the SDK.",
+   "watch": "In profiles `infer` is retired; use `disable-model-invocation: true`.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/7-scale-failure-recovery",
+   "sources": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration"
+   ],
+   "depth": "- \"running it in an isolated context while streaming lifecycle events back to the parent session\"\n- \"sub-agents do not inherit skills from the parent\"\n- \"When `true`, the agent must be manually selected.\"\n- \"Use `disable-model-invocation` and `user-invocable` instead.\""
+  },
+  {
+   "id": "M6-U3-C1",
+   "module": "M6",
+   "unit": "U3",
+   "domain": "D6",
+   "skill": "Require explicit authorization or controlled paths for irreversible or compliance-sensitive changes",
+   "status": "confirmed",
+   "title": "Copilot's built-in limits: no push to the default branch, no merge",
+   "body": "Enforcement controls block agent actions that do not meet policy. Copilot cloud agent starts with built-in restrictions: it cannot push to the default branch or merge pull requests. Beyond those, it is subject to rulesets just like human developers, so additional rules, such as required code scanning results, are added where agents work. Check that existing rules do not block it: it can sign commits but may not satisfy other commit metadata rules.\n\n**Remember:** Built in: no push to the default branch, no merge. Everything else: rulesets, which apply to Copilot like to any developer.",
+   "watch": "Copilot can sign commits; other commit metadata rules may still block it.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/3-enforce-governance-github-controls",
+   "sources": [
+    "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails"
+   ],
+   "depth": "- \"is already restricted from actions like pushing to a default branch or merging pull requests.\"\n- \"is subject to rulesets just like human developers.\"\n- \"sign its commits, but it may not be able to follow other rules that restrict commit metadata.\""
+  },
+  {
+   "id": "M6-U5-C1",
+   "module": "M6",
+   "unit": "U5",
+   "domain": "D6",
+   "skill": "Scope permissions and execution contexts to enforce least-privilege access",
+   "status": "confirmed",
+   "title": "Keep a credential away from Copilot: Actions secrets versus Agents secrets",
+   "body": "Least privilege applies to credentials as much as to token permissions. GitHub keeps two separate stores: Agents secrets and variables reach Copilot (as environment variables, or only to MCP servers when prefixed `COPILOT_MCP_`), while Actions secrets and variables stay with workflows and are never visible to Copilot in its sessions or setup steps.\n\n**Remember:** Keep a credential away from Copilot → Actions secret. Give it to an MCP server only → Agents secret with `COPILOT_MCP_`.",
+   "watch": "Unprefixed Agents secrets become environment variables of the agent.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/5-control-agent-capabilities",
+   "sources": [
+    "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails",
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/configure-secrets-and-variables"
+   ],
+   "depth": "- \"won't be able to access these in its sessions or environment setup steps.\"\n- \"as environment variables, except secrets and variables prefixed with `COPILOT_MCP_`, which are only available to MCP servers.\"\n- \"Only Agents secrets and variables with this prefix are available to your MCP configuration.\""
+  },
+  {
+   "id": "M6-U5-C2",
+   "module": "M6",
+   "unit": "U5",
+   "domain": "D6",
+   "skill": "Scope permissions and execution contexts to enforce least-privilege access",
+   "status": "confirmed",
+   "title": "`GITHUB_TOKEN` defaults touch the setup steps, not Copilot's session token",
+   "body": "Copilot cloud agent involves two different credentials. Copilot's own session token is provided by GitHub, so the `GITHUB_TOKEN` defaults do not change it. The `GITHUB_TOKEN` matters in `copilot-setup-steps.yml`, where developers can set `permissions` and should keep them minimal. The execution context also decides what Copilot sees: a cloud sandbox gets Agents secrets but not variables.\n\n**Remember:** `GITHUB_TOKEN` defaults → setup steps only, not Copilot's session token. Cloud sandbox → secrets yes, variables no.",
+   "watch": "A cloud sandbox gets Agents secrets but not variables.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/5-control-agent-capabilities",
+   "sources": [
+    "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails"
+   ],
+   "depth": "- \"This policy does not affect the token that\"\n- \"used in environment setup steps defined in `copilot-setup-steps.yml` workflow files.\"\n- \"developers will be able to set their own `permissions` in these workflow files\"\n- \"For sessions running in cloud sandboxes, only secrets will be available.\""
+  },
+  {
+   "id": "M6-U7-C1",
+   "module": "M6",
+   "unit": "U7",
+   "domain": "D1",
+   "skill": "Plan and implement the degree of agent autonomy, including guardrails",
+   "status": "confirmed",
+   "title": "Organization custom agents: where they live, who can use them, who can restrict them",
+   "body": "An agent definition is a governed asset, like a workflow. At organization level, profiles live in the `/agents` directory of the organization's `.github` or `.github-private` repository and serve every member, so the repository can stay private. Who can create and change them is a guardrail decision: enterprise owners can restrict custom agents with a ruleset.\n\n**Remember:** Organization agents: `/agents` in `.github` or `.github-private`; usable by every member even when the repository is private; enterprise rulesets can restrict them.",
+   "watch": "A private `.github-private` repository still serves its agents to every member.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/7-maintain-governance-operational-reliability",
+   "sources": [
+    "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents"
+   ],
+   "depth": "- \"are stored in the `/agents` directory of your organization's `.github` or `.github-private` repository.\"\n- \"available to all members of the organization, regardless of whether they have access to the repository itself.\"\n- \"consider using a `.github` repository with\"\n- \"enterprise owners can configure a ruleset that restricts\""
+  },
+  {
+   "id": "M6-U7-C2",
+   "module": "M6",
+   "unit": "U7",
+   "domain": "D5",
+   "skill": "Update, reconfigure, or replace agents without disrupting active workflows",
+   "status": "confirmed",
+   "title": "One agent for a whole organization: `/agents` in `.github` or `.github-private`",
+   "body": "Agents have a lifecycle: they are deployed, updated and retired, so each one needs a single owned source. An organization custom agent lives in the `/agents` directory of the organization's `.github` or `.github-private` repository and is available to all members, whether or not they can access that repository. One update then reaches every repository. A repository can still override it with a profile of the same name, because the lowest level wins.\n\n**Remember:** One agent for the whole organization → `/agents` in the organization's `.github` or `.github-private` repository.",
+   "watch": "A repository profile with the same name still overrides it.",
+   "learn": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/7-maintain-governance-operational-reliability",
+   "sources": [
+    "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents",
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration"
+   ],
+   "depth": "- \"are stored in the `/agents` directory of your organization's `.github` or `.github-private` repository.\"\n- \"available to all members of the organization, regardless of whether they have access to the repository itself.\"\n- \"In the case of naming conflicts, the lowest level configuration overrides higher-level configurations.\""
+  }
+ ],
+ "conflicts": [],
+ "questions": [
+  {
+   "id": "dr1-d2-sdk-agent-config",
+   "type": "dropdown",
+   "domain": "D2",
+   "module": "M3",
+   "unit": "U4",
+   "level": "apply",
+   "stem": "You build an internal tool with the Copilot SDK. A session must offer two custom agents:\n\n- `researcher` explores the codebase and must not modify files.\n- `dangerous-cleanup` deletes dead code and must run only when a user explicitly asks for it.\n\nThe session must start with `researcher` active.\n\nYou need to complete the session configuration. How should you complete the configuration?",
+   "template": "const session = await client.createSession({\n    customAgents: [\n        {\n            name: \"researcher\",\n            description: \"Explores the codebase with read-only tools\",\n            tools: [[tools]],\n            prompt: \"Analyze code and answer questions. Do not modify any files.\",\n        },\n        {\n            name: \"dangerous-cleanup\",\n            description: \"Deletes unused files and dead code\",\n            tools: [\"bash\", \"edit\", \"view\"],\n            prompt: \"Remove dead code and unused files.\",\n            [[flag]]: false,\n        },\n    ],\n    [[select]]: \"researcher\",\n});\n",
+   "blanks": {
+    "tools": {
+     "options": [
+      "[\"grep\", \"glob\", \"view\"]",
+      "[\"view\", \"edit\", \"bash\"]",
+      "null"
+     ],
+     "answer": "[\"grep\", \"glob\", \"view\"]",
+     "rationale": "`grep`, `glob` and `view` only search and read. `edit` and `bash` can change files, and `null` gives the agent every tool configured on the session."
+    },
+    "flag": {
+     "options": [
+      "autoSelect",
+      "enabled",
+      "infer"
+     ],
+     "answer": "infer",
+     "rationale": "`infer: false` stops the runtime from selecting the agent on its own, so it runs only when a user asks for it. The other names are not properties of a custom agent in the SDK."
+    },
+    "select": {
+     "options": [
+      "agent",
+      "defaultAgent",
+      "model"
+     ],
+     "answer": "agent",
+     "rationale": "`agent` on the session configuration pre-selects a custom agent by its `name`. `defaultAgent` configures the built-in main agent, and `model` picks a model."
+    }
+   },
+   "explanation": "In the Copilot SDK, a custom agent is a configuration object attached to the session: a `name` and a `prompt`, plus optional `tools`, `mcpServers` and `infer`. Least privilege is set per agent with an explicit `tools` list, because an omitted or `null` list inherits every session tool. Note that the SDK uses the runtime's tool names (`grep`, `glob`, `view`, `edit`, `bash`), not the aliases of agent profiles (`read`, `search`, `edit`, `execute`).",
+   "takeaway": "SDK agent: explicit `tools` for least privilege, `infer: false` for explicit-only agents, `agent` on the session to pre-select one.",
+   "evidence": [
+    {
+     "quote": "Repository scope defines where the agent operates, while custom agent configuration defines what the agent can access and do within that boundary.",
+     "source": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/4-execution-context-boundaries",
+     "label": "Microsoft Learn · M3, unit 4"
+    },
+    {
+     "quote": "When `tools` is `null` or omitted, the agent inherits access to all tools configured on the session.",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "Set `infer: false` to prevent the runtime from auto-selecting an agent",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "Name of the custom agent to pre-select at session creation.",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+     "label": "GitHub Docs"
+    }
+   ],
+   "sources": [
+    "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/4-execution-context-boundaries",
+    "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents"
+   ],
+   "whyExam": {
+    "skill": "Configure agent tool permissions",
+    "strength": "moderate",
+    "clues": [
+     {
+      "kind": "Study guide",
+      "text": "The GH-600 study guide lists this GitHub Docs page as documentation for the domain. (Implement tool use and environment interaction)"
+     },
+     {
+      "kind": "Code in the unit",
+      "text": "The page is built on code: `customAgents`, `tools`, `infer` and `agent` are natural blanks."
+     },
+     {
+      "kind": "Classic trap",
+      "text": "`infer: false` in the SDK and `disable-model-invocation: true` in a profile do the same thing under different names."
+     }
+    ]
+   },
+   "nugget": "M3-U4-C1"
+  },
+  {
+   "id": "dr1-d1-org-agents-statements",
+   "type": "statements",
+   "domain": "D1",
+   "module": "M6",
+   "unit": "U7",
+   "level": "understand",
+   "stem": "An organization named Org1 stores its custom agents in the `/agents` directory of a private repository named `.github-private`. Org1 belongs to an enterprise named Ent1.\n\nFor each of the following statements, select Yes if the statement is true. Otherwise, select No.\n\nNOTE: Each correct selection is worth one point.",
+   "items": [
+    {
+     "id": "s1",
+     "statement": "A member of Org1 who has no access to `.github-private` can still use the custom agents that are stored there.",
+     "answer": "yes",
+     "explanation": "Organization custom agents are available to all members of the organization, regardless of whether they have access to the repository itself."
+    },
+    {
+     "id": "s2",
+     "statement": "To let all members of Org1 read and edit the agent profiles directly, Org1 must make `.github-private` public.",
+     "answer": "no",
+     "explanation": "For direct collaboration, Docs suggests a `.github` repository with Internal visibility. Public visibility is for open source organizations that want to share their agents."
+    },
+    {
+     "id": "s3",
+     "statement": "Enterprise owners of Ent1 can configure a ruleset that restricts custom agents for Org1.",
+     "answer": "yes",
+     "explanation": "When an organization is part of an enterprise, enterprise owners can configure a ruleset that restricts custom agents."
+    }
+   ],
+   "explanation": "An agent definition is a governed asset, like a workflow. At organization level, profiles live in the `/agents` directory of the organization's `.github` or `.github-private` repository and serve every member, so the repository can stay private. Who can create and change them is a guardrail decision: enterprise owners can restrict custom agents with a ruleset.",
+   "takeaway": "Organization agents: `/agents` in `.github` or `.github-private`; usable by every member even when the repository is private; enterprise rulesets can restrict them.",
+   "evidence": [
+    {
+     "quote": "both agents and their guardrails evolve over time, so ownership must be clearly defined",
+     "source": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/7-maintain-governance-operational-reliability",
+     "label": "Microsoft Learn · M6, unit 7"
+    },
+    {
+     "quote": "are stored in the `/agents` directory of your organization's `.github` or `.github-private` repository.",
+     "source": "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "available to all members of the organization, regardless of whether they have access to the repository itself.",
+     "source": "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "consider using a `.github` repository with",
+     "source": "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "enterprise owners can configure a ruleset that restricts",
+     "source": "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents",
+     "label": "GitHub Docs"
+    }
+   ],
+   "sources": [
+    "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/7-maintain-governance-operational-reliability",
+    "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/3-enforce-governance-github-controls",
+    "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents"
+   ],
+   "whyExam": {
+    "skill": "Plan and implement the degree of agent autonomy, including guardrails",
+    "strength": "moderate",
+    "clues": [
+     {
+      "kind": "Study guide",
+      "text": "The GH-600 study guide lists this GitHub Docs page as documentation for the domain. (Prepare agent architecture and SDLC processes)"
+     },
+     {
+      "kind": "Precise in GitHub Docs",
+      "text": "GitHub Docs give exact rules: where organization agents live, who can use them, and that enterprise rulesets can restrict them."
+     },
+     {
+      "kind": "Classic trap",
+      "text": "Most people expect a private repository to hide its agents from members who cannot open it."
+     }
+    ]
+   },
+   "nugget": "M6-U7-C1"
+  },
+  {
+   "id": "dr1-d5-org-agent-location",
+   "type": "single",
+   "domain": "D5",
+   "module": "M6",
+   "unit": "U7",
+   "level": "apply",
+   "stem": "An organization named Org1 has 40 repositories. The platform team maintains a custom agent named `security-reviewer`. Today the agent profile is copied into `.github/agents/` of each repository, and the copies drift apart after each update.\n\nYou need to make one version of the agent available to all members of Org1 in every repository. The profile must not be visible outside Org1. What should you do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Keep the profile only in the repository with the most contributors, and link to it from the other repositories.",
+     "rationale": "Incorrect. A profile in a repository's `.github/agents/` applies to that repository only."
+    },
+    {
+     "id": "b",
+     "text": "Add the content of the profile to `.github/copilot-instructions.md` in each repository.",
+     "rationale": "Incorrect. Instructions are not an agent, and the copies would still drift apart."
+    },
+    {
+     "id": "c",
+     "text": "Store the profile in the `/agents` directory of a private `.github-private` repository in Org1.",
+     "rationale": "Correct. Organization custom agents in that directory are available to every member, even when the repository is private."
+    },
+    {
+     "id": "d",
+     "text": "Store the profile in a public repository, and reference it from an agent file in each repository.",
+     "rationale": "Incorrect. An agent file does not import another profile, and a public repository exposes the profile."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Agents have a lifecycle: they are deployed, updated and retired, so each one needs a single owned source. An organization custom agent lives in the `/agents` directory of the organization's `.github` or `.github-private` repository and is available to all members, whether or not they can access that repository. One update then reaches every repository. A repository can still override it with a profile of the same name, because the lowest level wins.",
+   "takeaway": "One agent for the whole organization → `/agents` in the organization's `.github` or `.github-private` repository.",
+   "evidence": [
+    {
+     "quote": "Agent lifecycle management follows a continuous sequence of deployment, monitoring, updating, and eventual retirement.",
+     "source": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/7-maintain-governance-operational-reliability",
+     "label": "Microsoft Learn · M6, unit 7"
+    },
+    {
+     "quote": "are stored in the `/agents` directory of your organization's `.github` or `.github-private` repository.",
+     "source": "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "available to all members of the organization, regardless of whether they have access to the repository itself.",
+     "source": "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "In the case of naming conflicts, the lowest level configuration overrides higher-level configurations.",
+     "source": "https://docs.github.com/en/copilot/reference/custom-agents-configuration",
+     "label": "GitHub Docs"
+    }
+   ],
+   "sources": [
+    "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/7-maintain-governance-operational-reliability",
+    "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-organization/prepare-for-custom-agents",
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration"
+   ],
+   "whyExam": {
+    "skill": "Update, reconfigure, or replace agents without disrupting active workflows",
+    "strength": "strong",
+    "clues": [
+     {
+      "kind": "Study guide",
+      "text": "The GH-600 study guide lists this GitHub Docs page as documentation for the domain. (Prepare agent architecture and SDLC processes)"
+     },
+     {
+      "kind": "Emphasised in Learn",
+      "text": "M6 unit 7 describes the agent lifecycle and asks for clear ownership."
+     },
+     {
+      "kind": "Precise in GitHub Docs",
+      "text": "GitHub Docs name the exact location: `/agents` in the organization's `.github` or `.github-private` repository."
+     }
+    ]
+   },
+   "nugget": "M6-U7-C2"
+  },
+  {
+   "id": "dr1-d4-planner-tools",
+   "type": "single",
+   "domain": "D4",
+   "module": "M2",
+   "unit": "U4",
+   "level": "analyse",
+   "stem": "A custom agent named `implementation-planner` must save each implementation plan as a Markdown file in the repository, so that the team reviews the plan in a pull request before any code is written. Its agent profile contains `tools: [\"read\", \"search\"]`. In every session, the agent describes the plan in its final message but never creates the file. The agent must not run shell commands.\n\nYou need to fix the agent. What should you do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Remove the `tools` property, so that the agent can use every tool that it needs.",
+     "rationale": "Incorrect. An omitted `tools` list gives the agent all tools, including shell commands."
+    },
+    {
+     "id": "b",
+     "text": "Change the property to `tools: [\"read\", \"search\", \"edit\"]`.",
+     "rationale": "Correct. `edit` lets the agent write the plan file, and without `execute` it still cannot run commands."
+    },
+    {
+     "id": "c",
+     "text": "Add an instruction to the profile that tells the agent to always save the plan as a file.",
+     "rationale": "Incorrect. The cause is a missing tool. An instruction cannot give the agent a capability that its tool list removes."
+    },
+    {
+     "id": "d",
+     "text": "Change the property to `tools: [\"read\", \"search\", \"edit\", \"execute\"]`.",
+     "rationale": "Incorrect. `execute` lets the agent run shell commands, which the requirement excludes."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The failure is a constraint problem, not a reasoning error: the agent cannot write files, so the fix is in its tool list. Learn's rule that a planning agent should be read-only fits plans that live in a pull request description or an issue comment. When the plan is a file, the agent needs `edit`, which is why the implementation planner in GitHub Docs uses `read`, `search` and `edit`, and still has no `execute`.",
+   "takeaway": "Plan in the PR or issue → `read`, `search`. Plan as a file → add `edit`. Never `execute` for a planner.",
+   "evidence": [
+    {
+     "quote": "A planning agent should be limited to read-only tools so it cannot modify files during planning.",
+     "source": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/4-plan-reason-execution",
+     "label": "Microsoft Learn · M2, unit 4"
+    },
+    {
+     "quote": "Planning appears in a PR description, an issue comment, or a Github/pull\\_request\\_template.md artifact.",
+     "source": "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/4-plan-reason-execution",
+     "label": "Microsoft Learn · M2, unit 4"
+    },
+    {
+     "quote": "tools: [\"read\", \"search\", \"edit\"]",
+     "source": "https://docs.github.com/en/copilot/tutorials/customization-library/custom-agents/implementation-planner",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "Create markdown files with structured plans that development teams can follow",
+     "source": "https://docs.github.com/en/copilot/tutorials/customization-library/custom-agents/implementation-planner",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "Execute a command in the appropriate shell for the operating system.",
+     "source": "https://docs.github.com/en/copilot/reference/custom-agents-configuration",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "If unset, defaults to all tools.",
+     "source": "https://docs.github.com/en/copilot/reference/custom-agents-configuration",
+     "label": "GitHub Docs"
+    }
+   ],
+   "sources": [
+    "https://learn.microsoft.com/en-us/training/modules/design-agent-architecture-integration/4-plan-reason-execution",
+    "https://docs.github.com/en/copilot/tutorials/customization-library/custom-agents/implementation-planner",
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration"
+   ],
+   "whyExam": {
+    "skill": "Revise instructions, workflows, or constraints",
+    "strength": "strong",
+    "clues": [
+     {
+      "kind": "Study guide",
+      "text": "The GH-600 study guide lists this GitHub Docs page as documentation for the domain. (Perform evaluation, error analysis, and tuning)"
+     },
+     {
+      "kind": "Emphasised in Learn",
+      "text": "M2 unit 4 says that a planning agent should be limited to read-only tools."
+     },
+     {
+      "kind": "Classic trap",
+      "text": "The Docs planner includes `edit`, which looks like it breaks the read-only rule until you notice that it writes the plan as a file."
+     }
+    ]
+   },
+   "nugget": "M2-U4-C1"
+  },
+  {
+   "id": "dr1-d6-secret-placement",
+   "type": "single",
+   "domain": "D6",
+   "module": "M6",
+   "unit": "U5",
+   "level": "apply",
+   "stem": "Copilot cloud agent works in a GitHub repository named Repo1. A deployment workflow in Repo1 uses a credential named `PROD_DEPLOY_KEY`. The agent also needs an API token for an MCP server. Security requires that the agent never has access to `PROD_DEPLOY_KEY`, in its sessions or in its setup steps.\n\nYou need to store both credentials. What should you do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Store both as Agents secrets, and name the MCP token `COPILOT_MCP_API_TOKEN`.",
+     "rationale": "Incorrect. Agents secrets without the `COPILOT_MCP_` prefix are exposed to Copilot as environment variables."
+    },
+    {
+     "id": "b",
+     "text": "Store `PROD_DEPLOY_KEY` as an Actions secret, and the MCP token as an Agents secret named `COPILOT_MCP_API_TOKEN`.",
+     "rationale": "Correct. Copilot cannot access Actions secrets, and the prefixed Agents secret reaches only the MCP server."
+    },
+    {
+     "id": "c",
+     "text": "Store both as Actions secrets, and reference the MCP token as `$COPILOT_MCP_API_TOKEN`.",
+     "rationale": "Incorrect. Only Agents secrets and variables with the `COPILOT_MCP_` prefix are available to the MCP configuration."
+    },
+    {
+     "id": "d",
+     "text": "Store both as Agents secrets, and add an instruction that forbids the agent to read `PROD_DEPLOY_KEY`.",
+     "rationale": "Incorrect. An instruction is guidance. The secret would still be in the agent's environment."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Least privilege applies to credentials as much as to token permissions. GitHub keeps two separate stores: Agents secrets and variables reach Copilot (as environment variables, or only to MCP servers when prefixed `COPILOT_MCP_`), while Actions secrets and variables stay with workflows and are never visible to Copilot in its sessions or setup steps.",
+   "takeaway": "Keep a credential away from Copilot → Actions secret. Give it to an MCP server only → Agents secret with `COPILOT_MCP_`.",
+   "evidence": [
+    {
+     "quote": "Least privilege is implemented by carefully scoping permissions at the workflow and job level, ensuring agents only have access to what they need for each step.",
+     "source": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/5-control-agent-capabilities",
+     "label": "Microsoft Learn · M6, unit 5"
+    },
+    {
+     "quote": "won't be able to access these in its sessions or environment setup steps.",
+     "source": "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "as environment variables, except secrets and variables prefixed with `COPILOT_MCP_`, which are only available to MCP servers.",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/configure-secrets-and-variables",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "Only Agents secrets and variables with this prefix are available to your MCP configuration.",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/configure-secrets-and-variables",
+     "label": "GitHub Docs"
+    }
+   ],
+   "sources": [
+    "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/5-control-agent-capabilities",
+    "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails",
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/configure-secrets-and-variables"
+   ],
+   "whyExam": {
+    "skill": "Scope permissions and execution contexts to enforce least-privilege access",
+    "strength": "strong",
+    "clues": [
+     {
+      "kind": "Study guide",
+      "text": "The GH-600 study guide lists this GitHub Docs page as documentation for the domain. (Implement guardrails and accountability)"
+     },
+     {
+      "kind": "Repeated across modules",
+      "text": "The split between Agents and Actions secrets also appears in the cloud agent's secrets documentation and in M3."
+     },
+     {
+      "kind": "Classic trap",
+      "text": "An instruction not to read a secret is guidance; the secret is still in the environment."
+     }
+    ]
+   },
+   "nugget": "M6-U5-C1"
+  },
+  {
+   "id": "dr1-d2-sdk-agent-mcp",
+   "type": "single",
+   "domain": "D2",
+   "module": "M3",
+   "unit": "U3",
+   "level": "apply",
+   "stem": "An application built with the Copilot SDK defines three custom agents. Only the agent named `db-analyst` may query the reporting database, through a PostgreSQL MCP server that runs with `npx`. The main agent and the other custom agents must not be able to use the server.\n\nYou need to configure the MCP server. What should you do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Define the server in the `mcpServers` property of the `db-analyst` agent.",
+     "rationale": "Correct. Each custom agent can have its own MCP servers, and the others do not get them."
+    },
+    {
+     "id": "b",
+     "text": "Define the server in the `mcpServers` property of the session.",
+     "rationale": "Incorrect. Session servers are session tools: the main agent can use them, and so can any custom agent whose `tools` list is omitted."
+    },
+    {
+     "id": "c",
+     "text": "Add the server to the MCP configuration of the repository in the settings of Copilot cloud agent.",
+     "rationale": "Incorrect. That configuration is for Copilot cloud agent on GitHub, not for an SDK application."
+    },
+    {
+     "id": "d",
+     "text": "Publish the server in the MCP registry of the organization, and select the Registry only policy.",
+     "rationale": "Incorrect. The registry policy decides which servers can run in IDEs and Copilot CLI. It does not assign a server to one agent."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Controlling MCP is about who gets which tools, not only about connecting them. In the Copilot SDK, each custom agent can carry its own `mcpServers`, so a sensitive data source reaches only the agent that needs it. A server defined on the session becomes a session tool, available to the main agent and to every custom agent without an explicit `tools` list.",
+   "takeaway": "One agent needs a server → put it in that agent's `mcpServers`, not on the session.",
+   "evidence": [
+    {
+     "quote": "It is also about controlling how those tools are introduced, configured, and governed.",
+     "source": "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/3-model-context-protocol-servers-registries-allow-lists",
+     "label": "Microsoft Learn · M3, unit 3"
+    },
+    {
+     "quote": "Each custom agent can have its own MCP (Model Context Protocol) servers, giving it access to specialized data sources",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "MCP server configurations specific to this agent",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "When `tools` is `null` or omitted, the agent inherits access to all tools configured on the session.",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+     "label": "GitHub Docs"
+    }
+   ],
+   "sources": [
+    "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/3-model-context-protocol-servers-registries-allow-lists",
+    "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents"
+   ],
+   "whyExam": {
+    "skill": "Configure agent tool permissions",
+    "strength": "strong",
+    "clues": [
+     {
+      "kind": "Study guide",
+      "text": "The GH-600 study guide lists this GitHub Docs page as documentation for the domain. (Implement tool use and environment interaction)"
+     },
+     {
+      "kind": "Repeated across modules",
+      "text": "Scoping MCP servers to the agent that needs them repeats the least-privilege idea of M3 unit 3 and M6 unit 5."
+     },
+     {
+      "kind": "Classic trap",
+      "text": "The registry and the cloud agent's repository configuration both sound right, but neither applies to an SDK application."
+     }
+    ]
+   },
+   "nugget": "M3-U3-C1"
+  },
+  {
+   "id": "dr1-d5-agent-exclusive-tools",
+   "type": "single",
+   "domain": "D5",
+   "module": "M4",
+   "unit": "U2",
+   "level": "apply",
+   "stem": "An application built with the Copilot SDK registers a custom tool named `analyze-codebase` that returns very large results. When the main agent calls the tool, its context fills up and its answers degrade. A custom agent named `researcher` lists `analyze-codebase` in its `tools`.\n\nYou need to ensure that the main agent delegates all codebase analysis to `researcher` and that `researcher` keeps access to the tool. What should you do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Add `analyze-codebase` to the `excludedTools` of the session.",
+     "rationale": "Incorrect. A session-level exclusion blocks the tool for everyone, `researcher` included."
+    },
+    {
+     "id": "b",
+     "text": "Set `availableTools` on the session to `[\"analyze-codebase\"]`.",
+     "rationale": "Incorrect. That allowlist applies to the whole session, so the main agent still sees the tool and loses every other one."
+    },
+    {
+     "id": "c",
+     "text": "Set `infer: false` on the `researcher` agent.",
+     "rationale": "Incorrect. That stops the runtime from selecting `researcher` on its own, the opposite of the goal."
+    },
+    {
+     "id": "d",
+     "text": "Add `analyze-codebase` to the `excludedTools` of `defaultAgent` on the session.",
+     "rationale": "Correct. The tool is hidden from the main agent and stays available to sub-agents that list it."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "An orchestrator works when each agent has a clear role. Agent-exclusive tools enforce that role in the Copilot SDK: a tool listed in `defaultAgent.excludedTools` stays registered but is hidden from the main agent, so the main agent has to delegate to a sub-agent that lists the tool. Session-level `availableTools` and `excludedTools` apply to everyone, and a session-level exclusion takes precedence.",
+   "takeaway": "Hide a heavy tool from the main agent only → `defaultAgent.excludedTools`; the sub-agent that lists it keeps it.",
+   "evidence": [
+    {
+     "quote": "A multi-agent system only works well when each agent has a clear role.",
+     "source": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/2-multi-agent-responsibilities",
+     "label": "Microsoft Learn · M4, unit 2"
+    },
+    {
+     "quote": "Use the `defaultAgent` property on the session configuration to hide specific tools from the default agent",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "These tools are hidden from the main agent but available to sub-agents",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "the session-level exclusion takes precedence",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+     "label": "GitHub Docs"
+    }
+   ],
+   "sources": [
+    "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/2-multi-agent-responsibilities",
+    "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents"
+   ],
+   "whyExam": {
+    "skill": "Apply an orchestration pattern to coordinate multiple agents",
+    "strength": "moderate",
+    "clues": [
+     {
+      "kind": "Study guide",
+      "text": "The GH-600 study guide lists this GitHub Docs page as documentation for the domain. (Orchestrate multi-agent coordination)"
+     },
+     {
+      "kind": "Precise in GitHub Docs",
+      "text": "GitHub Docs define three tool filters with different scopes and a precedence rule."
+     },
+     {
+      "kind": "Classic trap",
+      "text": "Session-level `excludedTools` looks like the answer but removes the tool from the sub-agent too."
+     }
+    ]
+   },
+   "nugget": "M4-U2-C1"
+  },
+  {
+   "id": "dr1-d6-token-statements",
+   "type": "statements",
+   "domain": "D6",
+   "module": "M6",
+   "unit": "U5",
+   "level": "understand",
+   "stem": "An enterprise named Ent1 prepares to enable Copilot cloud agent. An enterprise policy sets the default permissions of the `GITHUB_TOKEN` to read-only. Developers in Ent1 write `copilot-setup-steps.yml` workflows, and some agent sessions will run in a cloud sandbox.\n\nFor each of the following statements, select Yes if the statement is true. Otherwise, select No.\n\nNOTE: Each correct selection is worth one point.",
+   "items": [
+    {
+     "id": "s1",
+     "statement": "The read-only default limits the token that Copilot receives for its sessions.",
+     "answer": "no",
+     "explanation": "The default permissions policy does not affect the token that Copilot receives for its sessions."
+    },
+    {
+     "id": "s2",
+     "statement": "The read-only default applies to the `GITHUB_TOKEN` of the steps in `copilot-setup-steps.yml`, unless the workflow sets its own `permissions`.",
+     "answer": "yes",
+     "explanation": "The `GITHUB_TOKEN` is used in the setup steps, and developers can set their own `permissions` in these workflow files."
+    },
+    {
+     "id": "s3",
+     "statement": "In a session that runs in a cloud sandbox, Copilot can read the Agents variables of the repository.",
+     "answer": "no",
+     "explanation": "In a cloud sandbox, only secrets are available, not variables."
+    }
+   ],
+   "explanation": "Copilot cloud agent involves two different credentials. Copilot's own session token is provided by GitHub, so the `GITHUB_TOKEN` defaults do not change it. The `GITHUB_TOKEN` matters in `copilot-setup-steps.yml`, where developers can set `permissions` and should keep them minimal. The execution context also decides what Copilot sees: a cloud sandbox gets Agents secrets but not variables.",
+   "takeaway": "`GITHUB_TOKEN` defaults → setup steps only, not Copilot's session token. Cloud sandbox → secrets yes, variables no.",
+   "evidence": [
+    {
+     "quote": "Broad tokens amplify incidents and increase the potential impact of mistakes.",
+     "source": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/5-control-agent-capabilities",
+     "label": "Microsoft Learn · M6, unit 5"
+    },
+    {
+     "quote": "This policy does not affect the token that",
+     "source": "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "used in environment setup steps defined in `copilot-setup-steps.yml` workflow files.",
+     "source": "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "developers will be able to set their own `permissions` in these workflow files",
+     "source": "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "For sessions running in cloud sandboxes, only secrets will be available.",
+     "source": "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails",
+     "label": "GitHub Docs"
+    }
+   ],
+   "sources": [
+    "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/5-control-agent-capabilities",
+    "https://learn.microsoft.com/en-us/training/modules/agent-tooling-mcp-execution-environments/5-agent-execution-limits-protections",
+    "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails",
+    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/configure-secrets-and-variables"
+   ],
+   "whyExam": {
+    "skill": "Scope permissions and execution contexts to enforce least-privilege access",
+    "strength": "moderate",
+    "clues": [
+     {
+      "kind": "Study guide",
+      "text": "The GH-600 study guide lists this GitHub Docs page as documentation for the domain. (Implement guardrails and accountability)"
+     },
+     {
+      "kind": "Precise in GitHub Docs",
+      "text": "GitHub Docs state that the `GITHUB_TOKEN` policy does not affect Copilot's session token."
+     },
+     {
+      "kind": "Classic trap",
+      "text": "Most people expect a read-only default to limit everything that Copilot does."
+     }
+    ]
+   },
+   "nugget": "M6-U5-C2"
+  },
+  {
+   "id": "dr1-d5-subagent-statements",
+   "type": "statements",
+   "domain": "D5",
+   "module": "M4",
+   "unit": "U7",
+   "level": "understand",
+   "stem": "Your team coordinates several custom agents. Some run as sub-agents in an application built with the Copilot SDK. Others are agent profiles (`.agent.md` files) that Copilot cloud agent uses.\n\nFor each of the following statements, select Yes if the statement is true. Otherwise, select No.\n\nNOTE: Each correct selection is worth one point.",
+   "items": [
+    {
+     "id": "s1",
+     "statement": "In the Copilot SDK, a sub-agent runs in an isolated context, with its own prompt and its own tool set.",
+     "answer": "yes",
+     "explanation": "The runtime runs the sub-agent in an isolated context, with its own prompt and restricted tool set, and streams lifecycle events back to the parent session."
+    },
+    {
+     "id": "s2",
+     "statement": "In the Copilot SDK, a sub-agent inherits the skills that are preloaded into the parent agent.",
+     "answer": "no",
+     "explanation": "Skills are opt-in: agents receive no skills by default, and sub-agents do not inherit skills from the parent."
+    },
+    {
+     "id": "s3",
+     "statement": "In an agent profile, `disable-model-invocation: true` makes the agent available only when someone selects it manually.",
+     "answer": "yes",
+     "explanation": "With `disable-model-invocation: true`, the agent must be manually selected. In profiles, `infer` is retired in favor of this setting; in the SDK, `infer: false` has the same effect."
+    }
+   ],
+   "explanation": "Sub-agents are an isolation mechanism: each one runs in its own context, with its own prompt, the tools that its configuration allows, and only the skills that it declares, because skills are not inherited from the parent. Selection is a separate control. A profile with `disable-model-invocation: true` cannot be picked automatically, which also means an orchestrator cannot call it as a sub-agent, a common cause of orchestration failures.",
+   "takeaway": "Sub-agent: isolated context, own tools, no inherited skills. Manual-only agent: `disable-model-invocation: true` in a profile, `infer: false` in the SDK.",
+   "evidence": [
+    {
+     "quote": "Execution isolation is the practice of separating agent activity so that each agent operates within its own controlled scope.",
+     "source": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/4-execution-isolation-permissions-concurrency",
+     "label": "Microsoft Learn · M4, unit 4"
+    },
+    {
+     "quote": "A `disable-model-invocation: true` agent cannot be called as a subagent, which can cause orchestration failures.",
+     "source": "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/7-scale-failure-recovery",
+     "label": "Microsoft Learn · M4, unit 7"
+    },
+    {
+     "quote": "running it in an isolated context while streaming lifecycle events back to the parent session",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "sub-agents do not inherit skills from the parent",
+     "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "When `true`, the agent must be manually selected.",
+     "source": "https://docs.github.com/en/copilot/reference/custom-agents-configuration",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "Use `disable-model-invocation` and `user-invocable` instead.",
+     "source": "https://docs.github.com/en/copilot/reference/custom-agents-configuration",
+     "label": "GitHub Docs"
+    }
+   ],
+   "sources": [
+    "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/7-scale-failure-recovery",
+    "https://learn.microsoft.com/en-us/training/modules/multi-agent-systems-orchestration/4-execution-isolation-permissions-concurrency",
+    "https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/custom-agents",
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration"
+   ],
+   "whyExam": {
+    "skill": "Apply an orchestration pattern to coordinate multiple agents",
+    "strength": "strong",
+    "clues": [
+     {
+      "kind": "Study guide",
+      "text": "The GH-600 study guide lists this GitHub Docs page as documentation for the domain. (Orchestrate multi-agent coordination)"
+     },
+     {
+      "kind": "Repeated across modules",
+      "text": "Isolation per agent is the core of M4 unit 4, and `disable-model-invocation` appears in M4 unit 7."
+     },
+     {
+      "kind": "Classic trap",
+      "text": "Skills look like shared configuration, but sub-agents do not inherit them."
+     }
+    ]
+   },
+   "nugget": "M4-U7-C1"
+  },
+  {
+   "id": "dr1-d6-default-restrictions",
+   "type": "multiple",
+   "domain": "D6",
+   "module": "M6",
+   "unit": "U3",
+   "level": "understand",
+   "select": 2,
+   "stem": "Your enterprise plans rulesets for the repositories where Copilot cloud agent will work. The security team wants to add rules only where Copilot is not already restricted.\n\nYou need to identify the actions that Copilot is already prevented from performing before any rule is added. Which two actions should you identify? Each correct answer presents part of the solution.\n\nNOTE: Each correct selection is worth one point.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Pushing to the default branch",
+     "rationale": "Correct. Copilot is already restricted from pushing to a default branch."
+    },
+    {
+     "id": "b",
+     "text": "Signing its commits",
+     "rationale": "Incorrect. Copilot can sign its commits."
+    },
+    {
+     "id": "c",
+     "text": "Opening a draft pull request",
+     "rationale": "Incorrect. Opening a draft pull request is how Copilot delivers its work."
+    },
+    {
+     "id": "d",
+     "text": "Merging a pull request",
+     "rationale": "Correct. Copilot is already restricted from merging pull requests."
+    },
+    {
+     "id": "e",
+     "text": "Pushing to its own `copilot/` branch",
+     "rationale": "Incorrect. Copilot pushes its commits to the branch that it creates."
+    }
+   ],
+   "answer": [
+    "a",
+    "d"
+   ],
+   "explanation": "Enforcement controls block agent actions that do not meet policy. Copilot cloud agent starts with built-in restrictions: it cannot push to the default branch or merge pull requests. Beyond those, it is subject to rulesets just like human developers, so additional rules, such as required code scanning results, are added where agents work. Check that existing rules do not block it: it can sign commits but may not satisfy other commit metadata rules.",
+   "takeaway": "Built in: no push to the default branch, no merge. Everything else: rulesets, which apply to Copilot like to any developer.",
+   "evidence": [
+    {
+     "quote": "These controls ensure that agent actions are validated, reviewed, and blocked when they don't meet defined policies.",
+     "source": "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/3-enforce-governance-github-controls",
+     "label": "Microsoft Learn · M6, unit 3"
+    },
+    {
+     "quote": "is already restricted from actions like pushing to a default branch or merging pull requests.",
+     "source": "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "is subject to rulesets just like human developers.",
+     "source": "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails",
+     "label": "GitHub Docs"
+    },
+    {
+     "quote": "sign its commits, but it may not be able to follow other rules that restrict commit metadata.",
+     "source": "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails",
+     "label": "GitHub Docs"
+    }
+   ],
+   "sources": [
+    "https://learn.microsoft.com/en-us/training/modules/governance-guardrails-operations/3-enforce-governance-github-controls",
+    "https://docs.github.com/en/copilot/tutorials/cloud-agent/build-guardrails"
+   ],
+   "whyExam": {
+    "skill": "Require explicit authorization or controlled paths for irreversible or compliance-sensitive changes",
+    "strength": "strong",
+    "clues": [
+     {
+      "kind": "Study guide",
+      "text": "The GH-600 study guide lists this GitHub Docs page as documentation for the domain. (Implement guardrails and accountability)"
+     },
+     {
+      "kind": "Repeated across modules",
+      "text": "That Copilot cannot merge or push to the default branch appears across M1, M3 and M6."
+     },
+     {
+      "kind": "Classic trap",
+      "text": "Learn says that Copilot cannot sign commits; Docs says that it can."
+     }
+    ]
+   },
+   "nugget": "M6-U3-C1"
+  }
+ ]
+}
