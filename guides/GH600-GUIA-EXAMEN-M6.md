@@ -15,30 +15,47 @@ Viñetas del study guide: clasificar acciones por riesgo operativo, de seguridad
 
 ---
 
-## 2. Temas más probables
+## 2. Reglas clave para el examen
 
-| Prob. | Tema | Regla para responder |
-|---|---|---|
-| ★★★ | Mínimo privilegio con `permissions` (testimonio) | Lectura por defecto en el workflow, escritura solo en el job que escribe. `pull-requests: write` es una capacidad elevada. Separar en jobs distintos el trabajo de alto y bajo riesgo |
-| ★★★ | `id-token: write` y OIDC (testimonio) | Permite pedir un token OIDC para federarse con la nube (p. ej. Azure) sin secretos de larga duración. No concede escritura sobre ningún recurso |
-| ★★★ | Hooks para bloquear (testimonio) | `preToolUse` que deniega es imposición; registrar o avisar no bloquea. En el cloud agent: `.github/hooks/*.json` en la rama por defecto |
-| ★★★ | Niveles de riesgo (U2) | Bajo (docs, formato) → automatización completa · Medio (dependencias, refactorizaciones seguras) → PR + checks obligatorios · Alto (infra, workflows) → CODEOWNERS + aprobaciones explícitas + checks más fuertes · Crítico (despliegue a producción, secretos de producción) → environment + revisores explícitos + evidencia de auditoría |
-| ★★★ | Personas en los puntos de decisión | Merge, despliegue y acceso a secretos. Análisis, formato y checks rutinarios sin aprobación: aprobar todo añade fricción y entrena a aprobar sin mirar |
-| ★★ | Environments | Revisores obligatorios (hasta 6; basta con 1) · **Prevent self-review** · *wait timer* · ramas de despliegue · los secretos del environment solo llegan a los jobs que lo referencian, tras pasar las reglas. Un nombre que no existe crea un environment sin protección |
-| ★★ | Rulesets para `main` | Requerir PR, aprobaciones, revisión de code owners y checks; **Block force pushes** y **Restrict deletions** (seleccionadas por defecto). Nadie del agente en la lista de *bypass* |
-| ★★ | Imposición en capas | Antes de la acción: permisos · durante: checks · después: logs y artefactos. "Si la plataforma no lo impone, es opcional" |
-| ★★ | Deriva del gobierno | Renombrar o quitar un check obligatorio es alto riesgo: "si los checks derivan, el gobierno deriva" |
-| ★★ | Acciones de terceros | Política selectiva (organización + lista de acciones permitidas) y **Require actions to be pinned to a full-length commit SHA**. Solo las de la organización bloquea también `actions/checkout` |
-| ★★ | Workflows que aprueban PR | **Allow GitHub Actions to create and approve pull requests** decide si el `GITHUB_TOKEN` puede crear y aprobar PR |
-| ★★ | Trazabilidad del cloud agent | Commits con Copilot como autor y quien inició la tarea como coautor; firmados; cada mensaje enlaza al log de la sesión. Los comentarios de usuarios sin escritura nunca llegan al agente. Quien pidió el PR no puede aprobarlo |
-| ★★ | "Evidencia ausente = fallo" | Lo que no se puede auditar no se fusiona. Artefactos accesibles y retenidos lo suficiente para auditorías |
-| ★ | Cadencia de gobierno | Semanal: runs fallidos y violaciones · mensual: permisos de workflows y alcance de secretos · trimestral: rulesets, CODEOWNERS, revisores de environments, retención |
-| ★ | Patrones de fallo de gobierno | Aprobaciones de trámite → mejor evidencia, CODEOWNERS, PR pequeños · permisos excesivos → mínimo privilegio + environments + permisos por job · vías de *bypass* → rulesets y restricción de push · sin rastro → artefactos y workflows *evidence-first* |
-| ★ | Responsible AI | *Application card* de los agentes de Copilot: limitaciones, revisión humana, trazabilidad |
+Las reglas que más deciden respuestas en este módulo. Su código aparece en la columna *Reglas* de los temas más probables y en el [índice](GH600-GUIA-EXAMEN-00-INDICE.md).
+
+- **M6-R1 · Mínimo privilegio por job.** Lectura por defecto, escritura solo donde se escribe, trabajo de alto y bajo riesgo en jobs separados. `id-token: write` es para OIDC y no concede escritura.
+- **M6-R2 · Autonomía según el riesgo.** Solo lectura · solo propone (rama y PR) · ejecuta con guardrails (tests, staging) · ejecución autorizada por una persona (producción, workflows, secretos).
+- **M6-R3 · Personas donde reducen riesgo.** Merge, despliegue y acceso a secretos. Lectura, búsqueda y checks rutinarios se automatizan: aprobarlo todo entrena a aprobar sin mirar.
+- **M6-R4 · Secretos críticos en un environment.** Secreto del environment + revisores obligatorios: el job no lo lee hasta la aprobación. *Prevent self-review*. Un nombre que no existe crea un environment sin protección.
+- **M6-R5 · Rulesets sin bypass para agentes.** PR, aprobaciones, code owners, checks, *Block force pushes* y *Dismiss stale approvals*. Quien está en la lista de bypass se salta todo.
+- **M6-R6 · Hooks que deniegan son imposición.** `preToolUse` con `deny`; registrar no basta.
+- **M6-R7 · Acciones de terceros: lista y SHA.** Política selectiva y pin a un SHA completo de 40 caracteres. Un tag (`@v2`) se puede mover.
+- **M6-R8 · Los workflows no aprueban PR.** La casilla *Allow GitHub Actions to create and approve pull requests* manda; `pull-requests: write` no basta para crear ni aprobar. Quien pidió el PR a Copilot no puede aprobarlo.
+- **M6-R9 · Evidencia ausente = fallo.** Un check obligatorio falla sin el informe; artefactos retenidos para auditorías. Commits del cloud agent con coautor y enlace a la sesión.
+- **M6-R10 · El gobierno deriva.** Renombrar o quitar un check obligatorio es alto riesgo. Revisión periódica de permisos, rulesets, CODEOWNERS y revisores.
 
 ---
 
-## 3. Preguntas probables y cómo se resuelven
+## 3. Temas más probables
+
+| Prob. | Tema | Regla para responder | Reglas |
+|---|---|---|---|
+| ★★★ | Mínimo privilegio con `permissions` (testimonio) | Lectura por defecto en el workflow, escritura solo en el job que escribe. `pull-requests: write` es una capacidad elevada. Separar en jobs distintos el trabajo de alto y bajo riesgo | M6-R1 |
+| ★★★ | `id-token: write` y OIDC (testimonio) | Permite pedir un token OIDC para federarse con la nube (p. ej. Azure) sin secretos de larga duración. No concede escritura sobre ningún recurso | M6-R1 |
+| ★★★ | Hooks para bloquear (testimonio) | `preToolUse` que deniega es imposición; registrar o avisar no bloquea. En el cloud agent: `.github/hooks/*.json` en la rama por defecto | M6-R6 |
+| ★★★ | Niveles de riesgo (U2) | Bajo (docs, formato) → automatización completa · Medio (dependencias, refactorizaciones seguras) → PR + checks obligatorios · Alto (infra, workflows) → CODEOWNERS + aprobaciones explícitas + checks más fuertes · Crítico (despliegue a producción, secretos de producción) → environment + revisores explícitos + evidencia de auditoría | M6-R2 |
+| ★★★ | Personas en los puntos de decisión | Merge, despliegue y acceso a secretos. Análisis, formato y checks rutinarios sin aprobación: aprobar todo añade fricción y entrena a aprobar sin mirar | M6-R3 |
+| ★★ | Environments | Revisores obligatorios (hasta 6; basta con 1) · **Prevent self-review** · *wait timer* · ramas de despliegue · los secretos del environment solo llegan a los jobs que lo referencian, tras pasar las reglas. Un nombre que no existe crea un environment sin protección | M6-R4 |
+| ★★ | Rulesets para `main` | Requerir PR, aprobaciones, revisión de code owners y checks; **Block force pushes** y **Restrict deletions** (seleccionadas por defecto). Nadie del agente en la lista de *bypass* | M6-R5 |
+| ★★ | Imposición en capas | Antes de la acción: permisos · durante: checks · después: logs y artefactos. "Si la plataforma no lo impone, es opcional" | M6-R1, M6-R5, M6-R9 |
+| ★★ | Deriva del gobierno | Renombrar o quitar un check obligatorio es alto riesgo: "si los checks derivan, el gobierno deriva" | M6-R10 |
+| ★★ | Acciones de terceros | Política selectiva (organización + lista de acciones permitidas) y **Require actions to be pinned to a full-length commit SHA**. Solo las de la organización bloquea también `actions/checkout` | M6-R7 |
+| ★★ | Workflows que aprueban PR | **Allow GitHub Actions to create and approve pull requests** decide si el `GITHUB_TOKEN` puede crear y aprobar PR | M6-R8 |
+| ★★ | Trazabilidad del cloud agent | Commits con Copilot como autor y quien inició la tarea como coautor; firmados; cada mensaje enlaza al log de la sesión. Los comentarios de usuarios sin escritura nunca llegan al agente. Quien pidió el PR no puede aprobarlo | M6-R9, M6-R8 |
+| ★★ | "Evidencia ausente = fallo" | Lo que no se puede auditar no se fusiona. Artefactos accesibles y retenidos lo suficiente para auditorías | M6-R9 |
+| ★ | Cadencia de gobierno | Semanal: runs fallidos y violaciones · mensual: permisos de workflows y alcance de secretos · trimestral: rulesets, CODEOWNERS, revisores de environments, retención | M6-R10 |
+| ★ | Patrones de fallo de gobierno | Aprobaciones de trámite → mejor evidencia, CODEOWNERS, PR pequeños · permisos excesivos → mínimo privilegio + environments + permisos por job · vías de *bypass* → rulesets y restricción de push · sin rastro → artefactos y workflows *evidence-first* | M6-R5, M6-R10 |
+| ★ | Responsible AI | *Application card* de los agentes de Copilot: limitaciones, revisión humana, trazabilidad | M6-R2 |
+
+---
+
+## 4. Preguntas probables y cómo se resuelven
 
 1. **(Drop-down YAML)** Dos jobs: `analyze` (lee) y `publish` (escribe y actualiza el PR). → `permissions: contents: read` en el workflow; en `publish`, `contents: write` y `pull-requests: write`.
 2. **(Opción única)** Un job ejecuta el agente y después despliega con el secreto de producción. → Separar: job de análisis sin environment y job de despliegue que referencia `production`. Trampa: añadir revisores (tras aprobar, el agente corre con el secreto).
@@ -55,7 +72,7 @@ Viñetas del study guide: clasificar acciones por riesgo operativo, de seguridad
 
 ---
 
-## 4. Código que debes saber completar
+## 5. Código que debes saber completar
 
 Mínimo privilegio por job:
 
@@ -111,7 +128,7 @@ Ruta sensible con propietario obligatorio (además, activar **Require review fro
 
 ---
 
-## 5. Trampas habituales
+## 6. Trampas habituales
 
 - Añadir al agente o al bot de releases a la lista de *bypass* "para que pueda fusionar": se salta todas las reglas.
 - `write-all` porque "funciona".
@@ -122,7 +139,7 @@ Ruta sensible con propietario obligatorio (además, activar **Require review fro
 
 ---
 
-## 6. Lo que Learn dice mal (no respondas según Learn)
+## 7. Lo que Learn dice mal (no respondas según Learn)
 
 - U4: "serializa" los despliegues con `cancel-in-progress: true`, que en realidad **cancela** el despliegue en curso.
 - U3–U4: el JSON del hook, el workflow que comprueba `github-copilot[bot]` y el comando `copilot agent run … --allow-tool 'read,search'` son ilustrativos o no existen. Copilot CLI usa `copilot` con `--allow-tool`, `--deny-tool` y `--allow-all-tools`.
@@ -130,7 +147,7 @@ Ruta sensible con propietario obligatorio (además, activar **Require review fro
 
 ---
 
-## 7. Autoevaluación (sin apuntes)
+## 8. Autoevaluación (sin apuntes)
 
 1. Los cuatro niveles de riesgo con un ejemplo y su control.
 2. ¿Dónde pondrías personas y dónde no, en un flujo con búsqueda, formato, tests, merge, despliegue y acceso a secretos?
@@ -139,7 +156,7 @@ Ruta sensible con propietario obligatorio (además, activar **Require review fro
 5. Dos reglas de ruleset que protegen el historial y la existencia de `main`.
 6. ¿Qué datos de trazabilidad añade el cloud agent a cada commit?
 
-## 8. Práctica en el Exam Room
+## 9. Práctica en el Exam Room
 
 Learn mode, unidades `M6-U2` a `M6-U7`: 32 pantallas en los exámenes 1 a 3.
 

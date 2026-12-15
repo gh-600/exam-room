@@ -15,29 +15,47 @@ Viñetas del study guide: patrón de orquestación · aislamiento para ejecució
 
 ---
 
-## 2. Temas más probables
+## 2. Reglas clave para el examen
 
-| Prob. | Tema | Regla para responder |
-|---|---|---|
-| ★★★ | Aislamiento por agente | Una rama (`agent/<rol>/<ticket>`), un PR y un workflow con permisos mínimos por agente. Compartir rama o contexto produce commits intercalados, propiedad ambigua y *thrash* |
-| ★★★ | Orquestación secuencial con `workflow_run` | Se dispara en **cada** finalización: hay que comprobar `github.event.workflow_run.conclusion == 'success'` |
-| ★★★ | Paralelo solo sobre rutas aisladas | Si dos agentes pueden tocar los mismos ficheros, el paralelismo aumenta la inestabilidad, no el rendimiento |
-| ★★★ | Ámbito de cada agente | Dependencias → manifiestos y lockfiles · Refactorización → `src/`, nunca manifiestos, lockfiles ni workflows · Seguridad → valida e informa; cambia código solo si la tarea es explícitamente un arreglo de seguridad |
-| ★★ | Orquestación oculta | Coordinar fuera de GitHub (script en una VM, llamadas directas entre agentes) no deja evidencia. Expresarla con eventos de Actions y artefactos compartidos |
-| ★★ | Coordinación mediante artefactos | Agente restringido → artefacto estructurado → paso controlado que escribe |
-| ★★ | Concurrencia | `concurrency.group: ${{ github.workflow }}-${{ github.ref }}`; nombres únicos entre workflows. `cancel-in-progress: true` **cancela** el run en curso; sin él, el nuevo espera (solo uno pendiente) |
-| ★★ | Conflictos | Arbitraje con PR, checks y CODEOWNERS. Arreglos incompatibles → parar y escalar con qué chocó, qué se intentó y las opciones |
-| ★★ | Modos de fallo | Ejecución parcial (PR sin evidencia) · flujo atascado (checks que fallan una y otra vez o aprobaciones que no llegan) · salidas en conflicto (PR que se bloquean) · *flapping* (reruns sin converger) |
-| ★★ | Recuperación | Reintentos acotados; **si el mismo check obligatorio falla dos veces, parar y escalar** con enlaces y resumen; PR pequeños para que el rollback sea seguro |
-| ★★ | Evidencia para el análisis posterior | Línea de tiempo del PR = qué cambió y cuándo · resultados de checks = qué falló y cuántas veces · historial de runs = patrones de fallos y cancelaciones · artefactos = por qué |
-| ★★ | Atribución | Título `[agent: dependency] …` y etiqueta `agent: dependency`; secciones del PR: Plan, Evidence, Decisions and handoffs |
-| ★★ | Ciclo de vida del agente | Añadir: rol, rutas, prefijo de rama y workflow propios. Actualizar: las tareas nuevas usan la versión nueva del perfil y los PR abiertos conservan la que los creó. Retirar: PR revisado, conservar historial, reasignar el trabajo abierto |
-| ★ | Sesión atascada del cloud agent | `gh agent-task view N --log --follow` (en *public preview*, `gh` ≥ 2.80) |
-| ★ | Fan-in | Un job con `needs: [a, b]` espera a ambos |
+Las reglas que más deciden respuestas en este módulo. Su código aparece en la columna *Reglas* de los temas más probables y en el [índice](GH600-GUIA-EXAMEN-00-INDICE.md).
+
+- **M4-R1 · Un agente, una rama, un PR y un workflow.** Cada agente con su rama, su PR y su workflow o job con permisos mínimos. Compartir rama o contexto produce commits intercalados y propiedad ambigua.
+- **M4-R2 · Paralelo solo con rutas aisladas.** Si dos agentes pueden tocar los mismos ficheros, en secuencia.
+- **M4-R3 · Ámbitos estrechos y aplicables.** Dependencias → manifiestos y lockfiles · refactorización → `src/` sin manifiestos, lockfiles ni workflows · seguridad → valida e informa.
+- **M4-R4 · La orquestación se ve en GitHub.** Eventos de Actions y artefactos, no scripts externos. `workflow_run` se dispara en cada finalización: comprueba `conclusion == 'success'`. `needs: [a, b]` para fan-in.
+- **M4-R5 · `cancel-in-progress` cancela, no serializa.** Con `true`, el run en curso se cancela. Sin él, el nuevo espera y solo queda uno pendiente.
+- **M4-R6 · Conflictos: arbitraje con GitHub.** PR, checks obligatorios y CODEOWNERS. Conflictos semánticos → check obligatorio sobre el resultado combinado con `main`. Duplicados → deciden los propietarios, nunca el primer merge.
+- **M4-R7 · Dos fallos, parar y escalar.** Mismo check obligatorio fallado dos veces o conflicto tras dos rebases → parar. El informe dice qué chocó, qué se intentó y qué opciones hay.
+- **M4-R8 · Modos de fallo.** Parcial = PR sin evidencia · atascado = checks que fallan o aprobaciones que no llegan · en conflicto = PR que se bloquean · *flapping* = reruns sin converger.
+- **M4-R9 · Atribución y traspasos visibles.** Prefijo en el título, etiqueta y rama por agente. Secciones Plan, Evidence y Decisions. Resumen del traspaso commiteado.
+- **M4-R10 · Los artefactos son la evidencia principal.** Para el análisis posterior. Un artefacto que desaparece → audit log de la organización con `action:artifact.destroy`.
+- **M4-R11 · Ciclo de vida sin perder rastro.** Añadir con rol, rutas y workflow propios. Actualizar sin romper los PR abiertos. Retirar con un PR revisado, conservando el historial.
 
 ---
 
-## 3. Preguntas probables y cómo se resuelven
+## 3. Temas más probables
+
+| Prob. | Tema | Regla para responder | Reglas |
+|---|---|---|---|
+| ★★★ | Aislamiento por agente | Una rama (`agent/<rol>/<ticket>`), un PR y un workflow con permisos mínimos por agente. Compartir rama o contexto produce commits intercalados, propiedad ambigua y *thrash* | M4-R1 |
+| ★★★ | Orquestación secuencial con `workflow_run` | Se dispara en **cada** finalización: hay que comprobar `github.event.workflow_run.conclusion == 'success'` | M4-R4 |
+| ★★★ | Paralelo solo sobre rutas aisladas | Si dos agentes pueden tocar los mismos ficheros, el paralelismo aumenta la inestabilidad, no el rendimiento | M4-R2 |
+| ★★★ | Ámbito de cada agente | Dependencias → manifiestos y lockfiles · Refactorización → `src/`, nunca manifiestos, lockfiles ni workflows · Seguridad → valida e informa; cambia código solo si la tarea es explícitamente un arreglo de seguridad | M4-R3 |
+| ★★ | Orquestación oculta | Coordinar fuera de GitHub (script en una VM, llamadas directas entre agentes) no deja evidencia. Expresarla con eventos de Actions y artefactos compartidos | M4-R4 |
+| ★★ | Coordinación mediante artefactos | Agente restringido → artefacto estructurado → paso controlado que escribe | M4-R4 |
+| ★★ | Concurrencia | `concurrency.group: ${{ github.workflow }}-${{ github.ref }}`; nombres únicos entre workflows. `cancel-in-progress: true` **cancela** el run en curso; sin él, el nuevo espera (solo uno pendiente) | M4-R5 |
+| ★★ | Conflictos | Arbitraje con PR, checks y CODEOWNERS. Arreglos incompatibles → parar y escalar con qué chocó, qué se intentó y las opciones | M4-R6, M4-R7 |
+| ★★ | Modos de fallo | Ejecución parcial (PR sin evidencia) · flujo atascado (checks que fallan una y otra vez o aprobaciones que no llegan) · salidas en conflicto (PR que se bloquean) · *flapping* (reruns sin converger) | M4-R8 |
+| ★★ | Recuperación | Reintentos acotados; **si el mismo check obligatorio falla dos veces, parar y escalar** con enlaces y resumen; PR pequeños para que el rollback sea seguro | M4-R7 |
+| ★★ | Evidencia para el análisis posterior | Línea de tiempo del PR = qué cambió y cuándo · resultados de checks = qué falló y cuántas veces · historial de runs = patrones de fallos y cancelaciones · artefactos = por qué | M4-R10 |
+| ★★ | Atribución | Título `[agent: dependency] …` y etiqueta `agent: dependency`; secciones del PR: Plan, Evidence, Decisions and handoffs | M4-R9 |
+| ★★ | Ciclo de vida del agente | Añadir: rol, rutas, prefijo de rama y workflow propios. Actualizar: las tareas nuevas usan la versión nueva del perfil y los PR abiertos conservan la que los creó. Retirar: PR revisado, conservar historial, reasignar el trabajo abierto | M4-R11 |
+| ★ | Sesión atascada del cloud agent | `gh agent-task view N --log --follow` (en *public preview*, `gh` ≥ 2.80) | M4-R10 |
+| ★ | Fan-in | Un job con `needs: [a, b]` espera a ambos | M4-R4 |
+
+---
+
+## 4. Preguntas probables y cómo se resuelven
 
 1. **(Opción única, con tabla de runs)** Dos agentes empujan a la misma rama y los runs se alternan entre *Failure* y *Canceled*. → **Rama y PR propios por agente**. Trampa: grupo de concurrencia (limpia el historial pero no separa a los agentes).
 2. **(Drop-down YAML)** El workflow de revisión debe ejecutarse solo cuando termina **con éxito** el del agente de dependencias. → `on: workflow_run` con `types: [completed]` e `if: ${{ github.event.workflow_run.conclusion == 'success' }}`.
@@ -52,7 +70,7 @@ Viñetas del study guide: patrón de orquestación · aislamiento para ejecució
 
 ---
 
-## 4. Código que debes saber completar
+## 5. Código que debes saber completar
 
 Secuencia gobernada por el resultado del paso anterior:
 
@@ -97,7 +115,7 @@ gh agent-task view 42 --log --follow
 
 ---
 
-## 5. Trampas habituales
+## 6. Trampas habituales
 
 - `cancel-in-progress: true` no "serializa": cancela el run en curso.
 - `types: [completed]` incluye los runs fallidos.
@@ -107,7 +125,7 @@ gh agent-task view 42 --log --follow
 
 ---
 
-## 6. Lo que Learn dice mal (no respondas según Learn)
+## 7. Lo que Learn dice mal (no respondas según Learn)
 
 - U4: dice que la `concurrency` a nivel de job solo actúa dentro de un run; según Docs, también serializa entre runs.
 - U4: la tabla dice que el modo local no admite sesiones en paralelo; no está verificado en Docs, así que no cuentes con esa pregunta.
@@ -116,7 +134,7 @@ gh agent-task view 42 --log --follow
 
 ---
 
-## 7. Autoevaluación (sin apuntes)
+## 8. Autoevaluación (sin apuntes)
 
 1. ¿Por qué falla un diseño en el que dos agentes comparten rama, aunque no haya conflictos de merge?
 2. Escribe el `if` que filtra un `workflow_run` exitoso.
@@ -124,7 +142,7 @@ gh agent-task view 42 --log --follow
 4. ¿Cuándo se escala en lugar de reintentar?
 5. ¿Qué versión de un custom agent usa un PR que ya estaba abierto cuando se actualizó el perfil?
 
-## 8. Práctica en el Exam Room
+## 9. Práctica en el Exam Room
 
 Learn mode, unidades `M4-U2` a `M4-U7`: 30 pantallas en los exámenes 1 a 3. Añade `M6-U7` para el ciclo de vida.
 

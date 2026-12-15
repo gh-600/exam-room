@@ -16,41 +16,60 @@ Viñetas del study guide: memoria a corto, largo plazo y externa · acotar la me
 
 ---
 
-## 2. Temas más probables · D3 (U2–U4)
+## 2. Reglas clave para el examen
 
-| Prob. | Tema | Regla para responder |
-|---|---|---|
-| ★★★ | Copilot Memory (testimonio) | Dos tipos: **hechos de repositorio** (pertenecen a un solo repositorio, los crean usuarios con escritura, no se agregan entre los repositorios de la organización ni se copian a un fork) y **preferencias de usuario** (te siguen entre repositorios). Antes de usar un hecho, Copilot comprueba sus citas contra la rama actual: es un juicio, no una garantía |
-| ★★★ | Memoria frente a instrucciones | Una regla que debe llegar al agente **en cada sesión** va en las instrucciones del repositorio, no en Copilot Memory |
-| ★★★ | Caducidad y borrado | 90 días sin refuerzo (hechos de repositorio configurables entre 7 y 180). Se reinicia cuando Copilot hace *upvote*, **no** al recuperarla. Para que no se use: **borrarla** (los hechos, en los ajustes del repositorio, con permiso de escritura). Desactivar el uso de memoria no borra nada; desaparecer de la lista no es estar borrada |
-| ★★ | Tipos de memoria | Corto plazo = la sesión · largo plazo = curada y reutilizada · externa = artefactos de GitHub, la **fuente de verdad** |
-| ★★ | Qué guardar | Requisitos, decisiones y enfoque de validación. No pasos intermedios ni duplicados |
-| ★★ | Mantenimiento | Caducidad (tiempo) · poda (lo inútil o enorme) · resumen (historia larga pero válida) · reinicio (requisitos o supuestos que cambiaron) |
-| ★★ | El PR como ancla de estado | Plan y decisiones en la descripción, actualizada cuando cambian, con enlaces a commits y runs. Nada crítico solo en el chat |
-| ★★ | Deriva de contexto | Se detecta si el PR no cumple los criterios, si los commits contradicen decisiones o si faltan o fallan checks. Se corrige volviendo a la fuente de verdad (issue y PR) |
-| ★★ | Resultados de checks obsoletos | **Require branches to be up to date before merging**. Un re-run usa el mismo SHA y la misma ref que el run original |
-| ★★ | Continuidad entre herramientas | Referencias duraderas, no contexto copiado. Copilot CLI: `/delegate` (o `&`) pasa la tarea al cloud agent con un *checkpoint* en rama nueva y PR borrador; apunta a la rama actual salvo `--base` |
-| ★★ | Retención de artefactos | 90 días por defecto; 1–90 en repos públicos, 1–400 en privados; `retention-days` no puede superar el límite del repositorio; un artefacto borrado no se recupera |
+Las reglas que más deciden respuestas en este módulo. Su código aparece en la columna *Reglas* de los temas más probables y en el [índice](GH600-GUIA-EXAMEN-00-INDICE.md).
 
-## 3. Temas más probables · D4 (U5–U6)
-
-| Prob. | Tema | Regla para responder |
-|---|---|---|
-| ★★★ | Clasificar la causa raíz (testimonio: logs) | **Razonamiento**: tenía la información y las herramientas y decidió mal · **Mal uso de herramienta** · **Contexto o entorno**: información en conflicto u obsoleta, SDK ausente, permiso que falta |
-| ★★★ | Corregir en la capa correcta | Razonamiento → instrucciones (p. ej. los comandos correctos de build y test) · contexto → memoria y estado (una fuente de verdad) · entorno o herramienta → configuración (`copilot-setup-steps.yml`, `tools`, permisos). **Nunca** debilitar el check |
-| ★★★ | Check saltado frente a ausente | Job saltado por `if` = *Success*, no bloquea. Workflow saltado por filtro de rama o ruta = *Pending*, **bloquea** |
-| ★★★ | Señales de evaluación | Status checks y runs, feedback de revisión, señales de seguridad. **Nunca** la confianza del agente. CI en verde no prueba que se hizo lo que se pidió: comparar criterios de aceptación con commits y resultados |
-| ★★ | `Resource not accessible by integration` | Falta un permiso del token: añadir el *scope* concreto al job concreto |
-| ★★ | *Quality gates* de seguridad | **Require code scanning results** (regla de ruleset con umbral de severidad) · `dependency-review-action` con `fail-on-severity` · herramienta de terceros → `upload-sarif` con `sarif_file` · CodeQL: `security-events: write` + `init` y `analyze` |
-| ★★ | Checks obligatorios mapeados a objetivos | Build y tests → calidad · escaneos → riesgo · checks de política → cambios de workflows e infra |
-| ★★ | Tareas ambiguas | Sin criterios precisos no hay ejecución autónoma: primero resultado esperado, restricciones, rutas y validación |
-| ★★ | Ajustar herramientas | Sin `tools` = todas; refinar con una lista que encaje con la tarea |
-| ★ | Trazabilidad del ajuste | Cambios de comportamiento del agente en un PR acotado que enlaza los runs y commits que los motivan |
-| ★ | Aprobación de PR de Copilot | Quien pidió el PR a Copilot no puede aprobarlo; hace falta otra persona |
+- **M5-R1 · GitHub es la fuente de verdad.** Plan y decisiones en el issue y en la descripción del PR, enlazando commits y runs. Nada crítico solo en el chat.
+- **M5-R2 · Lo que debe aplicarse siempre va en instrucciones.** Copilot Memory comprueba sus citas antes de usar un hecho: es un juicio, no una regla.
+- **M5-R3 · Copilot Memory: tipos, caducidad y borrado.** Hechos de repositorio frente a preferencias de usuario. Caducan a los 90 días sin *upvote*. Para que no se use, se borra explícitamente.
+- **M5-R4 · Guarda poco y mantenlo.** Requisitos, decisiones y validación; no pasos intermedios ni duplicados. Caducar, podar, resumir o reiniciar. Artefactos: 90 días por defecto; lo borrado no vuelve.
+- **M5-R5 · Re-anclar al cambiar de herramienta.** Al retomar: el PR y el último run del head SHA. Comparte referencias duraderas (PR, rama, SHA, run), no copias de contexto.
+- **M5-R6 · Detecta la deriva contra los criterios.** Se corrige volviendo al issue y al PR. *Require branches to be up to date before merging*; un re-run usa el mismo SHA.
+- **M5-R7 · Criterios de éxito en el issue o el PR.** Una tarea que no se puede definir con precisión no se ejecuta de forma autónoma.
+- **M5-R8 · Señales objetivas, nunca la confianza.** Checks, revisiones y seguridad. CI en verde no prueba que se hizo lo pedido: compara criterios con commits y resultados.
+- **M5-R9 · Causa raíz → capa.** Razonamiento → instrucciones · contexto → memoria y estado · herramienta o entorno → configuración (`tools`, permisos, `copilot-setup-steps.yml`). Nunca debilitar el check.
+- **M5-R10 · Saltado no es lo mismo que ausente.** Job saltado por `if` = *Success*, no bloquea. Workflow saltado por filtro de rama o ruta = *Pending*, bloquea.
+- **M5-R11 · Mostrar alertas no es bloquear.** *Require code scanning results* con umbral, `dependency-review-action`. SARIF de terceros: `upload-sarif` + `sarif_file` + `security-events: write`.
+- **M5-R12 · `Resource not accessible by integration`.** Falta un permiso del token: añade ese *scope* al job concreto.
 
 ---
 
-## 4. Preguntas probables y cómo se resuelven
+## 3. Temas más probables · D3 (U2–U4)
+
+| Prob. | Tema | Regla para responder | Reglas |
+|---|---|---|---|
+| ★★★ | Copilot Memory (testimonio) | Dos tipos: **hechos de repositorio** (pertenecen a un solo repositorio, los crean usuarios con escritura, no se agregan entre los repositorios de la organización ni se copian a un fork) y **preferencias de usuario** (te siguen entre repositorios). Antes de usar un hecho, Copilot comprueba sus citas contra la rama actual: es un juicio, no una garantía | M5-R2, M5-R3 |
+| ★★★ | Memoria frente a instrucciones | Una regla que debe llegar al agente **en cada sesión** va en las instrucciones del repositorio, no en Copilot Memory | M5-R2 |
+| ★★★ | Caducidad y borrado | 90 días sin refuerzo (hechos de repositorio configurables entre 7 y 180). Se reinicia cuando Copilot hace *upvote*, **no** al recuperarla. Para que no se use: **borrarla** (los hechos, en los ajustes del repositorio, con permiso de escritura). Desactivar el uso de memoria no borra nada; desaparecer de la lista no es estar borrada | M5-R3 |
+| ★★ | Tipos de memoria | Corto plazo = la sesión · largo plazo = curada y reutilizada · externa = artefactos de GitHub, la **fuente de verdad** | M5-R1 |
+| ★★ | Qué guardar | Requisitos, decisiones y enfoque de validación. No pasos intermedios ni duplicados | M5-R4 |
+| ★★ | Mantenimiento | Caducidad (tiempo) · poda (lo inútil o enorme) · resumen (historia larga pero válida) · reinicio (requisitos o supuestos que cambiaron) | M5-R4 |
+| ★★ | El PR como ancla de estado | Plan y decisiones en la descripción, actualizada cuando cambian, con enlaces a commits y runs. Nada crítico solo en el chat | M5-R1 |
+| ★★ | Deriva de contexto | Se detecta si el PR no cumple los criterios, si los commits contradicen decisiones o si faltan o fallan checks. Se corrige volviendo a la fuente de verdad (issue y PR) | M5-R6, M5-R1 |
+| ★★ | Resultados de checks obsoletos | **Require branches to be up to date before merging**. Un re-run usa el mismo SHA y la misma ref que el run original | M5-R6 |
+| ★★ | Continuidad entre herramientas | Referencias duraderas, no contexto copiado. Copilot CLI: `/delegate` (o `&`) pasa la tarea al cloud agent con un *checkpoint* en rama nueva y PR borrador; apunta a la rama actual salvo `--base` | M5-R5 |
+| ★★ | Retención de artefactos | 90 días por defecto; 1–90 en repos públicos, 1–400 en privados; `retention-days` no puede superar el límite del repositorio; un artefacto borrado no se recupera | M5-R4 |
+
+## 4. Temas más probables · D4 (U5–U6)
+
+| Prob. | Tema | Regla para responder | Reglas |
+|---|---|---|---|
+| ★★★ | Clasificar la causa raíz (testimonio: logs) | **Razonamiento**: tenía la información y las herramientas y decidió mal · **Mal uso de herramienta** · **Contexto o entorno**: información en conflicto u obsoleta, SDK ausente, permiso que falta | M5-R9 |
+| ★★★ | Corregir en la capa correcta | Razonamiento → instrucciones (p. ej. los comandos correctos de build y test) · contexto → memoria y estado (una fuente de verdad) · entorno o herramienta → configuración (`copilot-setup-steps.yml`, `tools`, permisos). **Nunca** debilitar el check | M5-R9 |
+| ★★★ | Check saltado frente a ausente | Job saltado por `if` = *Success*, no bloquea. Workflow saltado por filtro de rama o ruta = *Pending*, **bloquea** | M5-R10 |
+| ★★★ | Señales de evaluación | Status checks y runs, feedback de revisión, señales de seguridad. **Nunca** la confianza del agente. CI en verde no prueba que se hizo lo que se pidió: comparar criterios de aceptación con commits y resultados | M5-R8 |
+| ★★ | `Resource not accessible by integration` | Falta un permiso del token: añadir el *scope* concreto al job concreto | M5-R12 |
+| ★★ | *Quality gates* de seguridad | **Require code scanning results** (regla de ruleset con umbral de severidad) · `dependency-review-action` con `fail-on-severity` · herramienta de terceros → `upload-sarif` con `sarif_file` · CodeQL: `security-events: write` + `init` y `analyze` | M5-R11 |
+| ★★ | Checks obligatorios mapeados a objetivos | Build y tests → calidad · escaneos → riesgo · checks de política → cambios de workflows e infra | M5-R8 |
+| ★★ | Tareas ambiguas | Sin criterios precisos no hay ejecución autónoma: primero resultado esperado, restricciones, rutas y validación | M5-R7 |
+| ★★ | Ajustar herramientas | Sin `tools` = todas; refinar con una lista que encaje con la tarea | M5-R9 |
+| ★ | Trazabilidad del ajuste | Cambios de comportamiento del agente en un PR acotado que enlaza los runs y commits que los motivan | M5-R1 |
+| ★ | Aprobación de PR de Copilot | Quien pidió el PR a Copilot no puede aprobarlo; hace falta otra persona | M6-R8 |
+
+---
+
+## 5. Preguntas probables y cómo se resuelven
 
 1. **(Opción única)** Copilot Memory guarda "formatea con `dotnet format`", pero la regla debe aplicarse en **cada** sesión. → Instrucciones del repositorio.
 2. **(Opción única)** Un hecho de repositorio está desactualizado. → Borrarlo en los ajustes del repositorio. Trampas: esperar a que caduque, desactivar la memoria personal.
@@ -67,7 +86,7 @@ Viñetas del study guide: memoria a corto, largo plazo y externa · acotar la me
 
 ---
 
-## 5. Código que debes saber completar
+## 6. Código que debes saber completar
 
 Evidencia en cada run, con vida definida:
 
@@ -111,7 +130,7 @@ Revisión de dependencias como barrera:
 
 ---
 
-## 6. Trampas habituales
+## 7. Trampas habituales
 
 - Guardar "todo" en memoria: duplicados y pasos intermedios se convierten en contexto en conflicto.
 - Un re-run no prueba contra la base más reciente.
@@ -122,14 +141,14 @@ Revisión de dependencias como barrera:
 
 ---
 
-## 7. Lo que Learn dice mal o no dice
+## 8. Lo que Learn dice mal o no dice
 
 - Learn no da cifras de Copilot Memory. Algunas guías de la comunidad repiten **28 días** de caducidad: Docs dice **90**.
 - Learn trata la memoria de forma genérica; las preguntas de Copilot Memory se responden con Docs.
 
 ---
 
-## 8. Autoevaluación (sin apuntes)
+## 9. Autoevaluación (sin apuntes)
 
 1. ¿Qué diferencia hay entre un hecho de repositorio y una preferencia de usuario, y dónde se borra cada uno?
 2. ¿Qué reinicia la caducidad de una memoria y qué no?
@@ -138,7 +157,7 @@ Revisión de dependencias como barrera:
 5. Escribe el paso que sube SARIF de terceros.
 6. Tres formas de convertir resultados de seguridad en una barrera de merge.
 
-## 9. Práctica en el Exam Room
+## 10. Práctica en el Exam Room
 
 Learn mode, unidades `M5-U2` a `M5-U6`: 47 pantallas en los exámenes 1 a 3 (el módulo con más práctica disponible).
 

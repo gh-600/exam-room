@@ -18,25 +18,42 @@ No te pedirá definiciones. Pondrá este vocabulario dentro de un escenario y te
 
 ---
 
-## 2. Temas más probables
+## 2. Reglas clave para el examen
 
-| Prob. | Tema | Regla para responder |
-|---|---|---|
-| ★★★ | Imposición frente a guía | Solo bloquea lo que GitHub hace cumplir: rulesets o branch protection, checks obligatorios, revisiones obligatorias, environments, hooks `preToolUse` que deniegan. Instrucciones, plantillas, etiquetas y comentarios **orientan** |
-| ★★★ | Lo que puede el agente = lo que pueden su token y sus credenciales | Learn: *"what the agent can do" often reduces to "what the workflow token and tool credentials can do"*. `permissions` solo limita el `GITHUB_TOKEN`; un PAT en el job conserva su acceso |
-| ★★★ | Cada control de GitHub hace una cosa, y solo si está activado | CODEOWNERS **enruta** revisiones; bloquea solo con *Require review from Code Owners*. Un check bloquea solo si es *required*. Los environments controlan **jobs**, no merges |
-| ★★ | Workflows de los PR de Copilot | Por defecto no se ejecutan: alguien con escritura revisa y pulsa **Approve and run workflows**. Un push nuevo o cerrar y reabrir el PR no los lanza |
-| ★★ | Plan → Act → Evaluate visible | Plan inspeccionable, acción acotada (rama + PR), evaluación con señales objetivas. Si falta una: plan opaco, acción arriesgada o resultado imposible de validar |
-| ★★ | Señales de evaluación | Workflow runs y status checks; feedback de revisión; señales de seguridad (code scanning, secret scanning, dependencias). **Nunca la confianza del agente** |
-| ★★ | Antipatrones y su mitigación | *Planless execution* → sección de plan + revisión antes del merge · *Over-permissioned* → mínimo privilegio, environments · *Hidden reasoning* → plan, enlace a los runs, decisiones en el PR · *Blind trust* → checks + CODEOWNERS + revisiones + aprobaciones por riesgo |
-| ★★ | La responsabilidad no se mueve con la ejecución | Responde quien definió la tarea, fijó los permisos, configuró los controles y aprobó el cambio. Nunca "el agente" ni "GitHub" |
-| ★ | Agente frente a asistente | Agente: mantiene un objetivo en varios pasos, usa herramientas, crea rama, commits y PR, itera con feedback. Asistente: sugiere y el usuario aplica cada paso |
-| ★ | Rastro mínimo de auditoría | Objetivo declarado, plan inspeccionable, *changeset* acotado, evidencia automática, juicio humano, resultado claro |
-| ★ | *Contributor model* y rúbrica | Evaluar el trabajo del agente con los estándares del flujo. Rúbrica: Intent, Scope, Evidence, Ownership, Policy, Fallback |
+Las reglas que más deciden respuestas en este módulo. Su código aparece en la columna *Reglas* de los temas más probables y en el [índice](GH600-GUIA-EXAMEN-00-INDICE.md).
+
+- **M1-R1 · Imponer frente a orientar.** Solo bloquea lo que GitHub aplica: rulesets o branch protection, checks obligatorios, revisiones obligatorias, environments y hooks `preToolUse` que deniegan. Instrucciones, plantillas, etiquetas y comentarios solo orientan. Si el enunciado dice "nunca" o "garantizar", busca un control que imponga.
+- **M1-R2 · El agente puede lo que pueden sus credenciales.** `permissions` solo limita el `GITHUB_TOKEN`. Un PAT o un token de GitHub App en el job conserva todo su acceso.
+- **M1-R3 · Un control solo hace lo que tiene activado.** CODEOWNERS enruta revisiones y bloquea solo con *Require review from Code Owners*. Un check bloquea solo si es *required*. Un environment controla jobs, no merges.
+- **M1-R4 · Se evalúa con señales del sistema.** Checks, runs, revisiones y escaneos de seguridad. Nunca la confianza o el resumen del agente. CI en verde es necesario, no suficiente.
+- **M1-R5 · Plan → Act → Evaluate, visible en GitHub.** Plan inspeccionable, acción acotada en una rama y un PR, evaluación con señales objetivas. Si falta una fase, esa es la respuesta.
+- **M1-R6 · La responsabilidad no se mueve con la ejecución.** Responden quienes definieron la tarea, fijaron los permisos, configuraron los controles y aprobaron el cambio. Nunca "el agente" ni "GitHub".
+- **M1-R7 · Los workflows de los PR de Copilot esperan aprobación.** Por defecto no se ejecutan. Una persona con escritura revisa el diff y pulsa **Approve and run workflows**. Otro push, un re-run o cerrar y reabrir el PR no los lanza.
+- **M1-R8 · Agente frente a asistente.** El agente mantiene un objetivo durante varios pasos, usa herramientas, crea rama, commits y PR e itera. El asistente sugiere y la persona aplica cada paso.
+- **M1-R9 · Contributor model.** El trabajo del agente se revisa con los mismos estándares que el de una persona. Ni sospecha por ser IA ni confianza ciega por ser automático.
+- **M1-R10 · Todo cambio entra por PR.** Un push directo registra qué cambió y quién. Una PR registra además por qué, con qué evidencia y quién lo aceptó: el rastro mínimo de auditoría.
 
 ---
 
-## 3. Preguntas probables y cómo se resuelven
+## 3. Temas más probables
+
+| Prob. | Tema | Regla para responder | Reglas |
+|---|---|---|---|
+| ★★★ | Imposición frente a guía | Solo bloquea lo que GitHub hace cumplir: rulesets o branch protection, checks obligatorios, revisiones obligatorias, environments, hooks `preToolUse` que deniegan. Instrucciones, plantillas, etiquetas y comentarios **orientan** | M1-R1 |
+| ★★★ | Lo que puede el agente = lo que pueden su token y sus credenciales | Learn: *"what the agent can do" often reduces to "what the workflow token and tool credentials can do"*. `permissions` solo limita el `GITHUB_TOKEN`; un PAT en el job conserva su acceso | M1-R2 |
+| ★★★ | Cada control de GitHub hace una cosa, y solo si está activado | CODEOWNERS **enruta** revisiones; bloquea solo con *Require review from Code Owners*. Un check bloquea solo si es *required*. Los environments controlan **jobs**, no merges | M1-R3 |
+| ★★ | Workflows de los PR de Copilot | Por defecto no se ejecutan: alguien con escritura revisa y pulsa **Approve and run workflows**. Un push nuevo o cerrar y reabrir el PR no los lanza | M1-R7 |
+| ★★ | Plan → Act → Evaluate visible | Plan inspeccionable, acción acotada (rama + PR), evaluación con señales objetivas. Si falta una: plan opaco, acción arriesgada o resultado imposible de validar | M1-R5 |
+| ★★ | Señales de evaluación | Workflow runs y status checks; feedback de revisión; señales de seguridad (code scanning, secret scanning, dependencias). **Nunca la confianza del agente** | M1-R4 |
+| ★★ | Antipatrones y su mitigación | *Planless execution* → sección de plan + revisión antes del merge · *Over-permissioned* → mínimo privilegio, environments · *Hidden reasoning* → plan, enlace a los runs, decisiones en el PR · *Blind trust* → checks + CODEOWNERS + revisiones + aprobaciones por riesgo | M1-R1, M1-R5, M1-R4 |
+| ★★ | La responsabilidad no se mueve con la ejecución | Responde quien definió la tarea, fijó los permisos, configuró los controles y aprobó el cambio. Nunca "el agente" ni "GitHub" | M1-R6 |
+| ★ | Agente frente a asistente | Agente: mantiene un objetivo en varios pasos, usa herramientas, crea rama, commits y PR, itera con feedback. Asistente: sugiere y el usuario aplica cada paso | M1-R8 |
+| ★ | Rastro mínimo de auditoría | Objetivo declarado, plan inspeccionable, *changeset* acotado, evidencia automática, juicio humano, resultado claro | M1-R10 |
+| ★ | *Contributor model* y rúbrica | Evaluar el trabajo del agente con los estándares del flujo. Rúbrica: Intent, Scope, Evidence, Ownership, Policy, Fallback | M1-R9 |
+
+---
+
+## 4. Preguntas probables y cómo se resuelven
 
 1. **(Opción única)** Política: "el agente nunca debe hacer push a `main`". Opciones: una instrucción, `permissions: contents: read` (con un PAT en el job), un ruleset en `main` sin *bypass*. → **Ruleset**. La instrucción orienta; `permissions` no toca el PAT.
 2. **(Opción única)** El PR de Copilot cloud agent no muestra checks. → Un usuario con escritura revisa el diff y pulsa **Approve and run workflows**. Trampa: "haz otro push".
@@ -49,7 +66,7 @@ No te pedirá definiciones. Pondrá este vocabulario dentro de un escenario y te
 
 ---
 
-## 4. Código que debes reconocer
+## 5. Código que debes reconocer
 
 CODEOWNERS: **gana la última coincidencia**. El patrón general va primero.
 
@@ -64,7 +81,7 @@ Si `*` estuviera al final, se quedaría con todas las rutas y el equipo de plata
 
 ---
 
-## 5. Trampas habituales
+## 6. Trampas habituales
 
 - "Añadir un segundo revisor" no corrige un plan ausente: dos personas miran el mismo diff sin explicar.
 - "CI ha pasado" no significa que el cambio sea completo ni de bajo riesgo: los checks solo validan lo que están diseñados para detectar.
@@ -73,7 +90,7 @@ Si `*` estuviera al final, se quedaría con todas las rutas y el equipo de plata
 
 ---
 
-## 6. Autoevaluación (sin apuntes)
+## 7. Autoevaluación (sin apuntes)
 
 1. Nombra los seis controles de GitHub de la U4 y qué impone cada uno.
 2. ¿Por qué `contents: read` no impide un push si el job recibe un PAT?
@@ -83,7 +100,7 @@ Si `*` estuviera al final, se quedaría con todas las rutas y el equipo de plata
 
 ---
 
-## 7. Práctica en el Exam Room
+## 8. Práctica en el Exam Room
 
 Learn mode, unidades `M1-U2` a `M1-U6`: 17 pantallas en los exámenes 1 a 3 (la mayoría en el examen 3).
 

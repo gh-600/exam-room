@@ -57,25 +57,25 @@ Consecuencia práctica: **un tercio o más de las preguntas te enseñará YAML, 
 
 ## 3. Los 15 temas más probables de todo el examen
 
-Si solo tienes dos horas, repasa esto. Cada tema enlaza a la guía donde se desarrolla.
+Si solo tienes dos horas, repasa esto. Cada tema enlaza a la guía donde se desarrolla, y la columna *Reglas* da el código de las reglas clave que aplican (sección 2 de cada guía de módulo).
 
-| # | Tema | Regla que tienes que aplicar | Guía |
-|---|---|---|---|
-| 1 | Bloque `permissions` del `GITHUB_TOKEN` | Por defecto de solo lectura en el workflow; escritura solo en el job que escribe. Si declaras un permiso, los no declarados pasan a `none` | M3, M6 |
-| 2 | Lo que puede el agente = token + credenciales | `permissions` solo limita el `GITHUB_TOKEN`; un PAT en el job conserva todo su acceso | M1, M3 |
-| 3 | Guía frente a imposición | Instrucciones, plantillas y comentarios orientan; rulesets, checks obligatorios, revisiones obligatorias, environments y hooks `preToolUse` que deniegan imponen | M1, M2, M6 |
-| 4 | Hooks | `preToolUse` + `deny` bloquea; en el cloud agent solo vale `.github/hooks/*.json` de la rama por defecto | M2, M6 |
-| 5 | MCP en el cloud agent | JSON con `tools` obligatorio (lista blanca; `*` = todas); secretos con prefijo `COPILOT_MCP_` en el entorno de Copilot | M3 |
-| 6 | Registro MCP frente a lista blanca | *MCP Registry URL* + **Allow all** = catálogo sin bloquear; **Registry only** = imponer (bloquea *connectors*). No se aplica al cloud agent | M3 |
-| 7 | `GITHUB_TOKEN` y nuevos runs | Lo que hace el `GITHUB_TOKEN` no dispara workflows, salvo `workflow_dispatch` y `repository_dispatch`. Novedad en GitHub.com: un PR creado o actualizado con él genera runs que esperan **Approve workflows to run** | M3 |
-| 8 | Plan-first frente a plan + ejecución | Alto riesgo (workflows, infra, auth, producción) → plan-first: validación humana antes de escribir código | M2 |
-| 9 | Planificador de solo lectura | Custom agent con `tools: ["read", "search"]`; sin `tools` = todas las herramientas | M2 |
-| 10 | Niveles de riesgo | `.github/workflows/`, `infra/`, `security/` = alto por defecto, aunque el diff sea de una línea; producción y secretos = crítico → environment | M2, M6 |
-| 11 | Copilot Memory | Hecho de repositorio frente a preferencia de usuario; caduca a los 90 días sin refuerzo; una regla que debe aplicarse siempre va en instrucciones | M5 |
-| 12 | Diagnóstico desde logs | Clasificar: razonamiento, mal uso de herramienta, contexto o entorno; cada causa se corrige en una capa distinta | M5 |
-| 13 | Check saltado frente a ausente | Job saltado por `if` = Success; workflow saltado por filtro de ruta = Pending y bloquea | M5 |
-| 14 | Aislamiento multiagente | Una rama, un PR y un workflow con permisos mínimos por agente; en paralelo solo sobre rutas aisladas | M4 |
-| 15 | Aprobación humana donde reduce riesgo | Merge, despliegue y acceso a secretos; nada de aprobar pasos rutinarios. **Prevent self-review** en el environment | M6 |
+| # | Tema | Regla que tienes que aplicar | Guía | Reglas |
+|---|---|---|---|---|
+| 1 | Bloque `permissions` del `GITHUB_TOKEN` | Por defecto de solo lectura en el workflow; escritura solo en el job que escribe. Si declaras un permiso, los no declarados pasan a `none` | M3, M6 | M3-R1, M6-R1 |
+| 2 | Lo que puede el agente = token + credenciales | `permissions` solo limita el `GITHUB_TOKEN`; un PAT en el job conserva todo su acceso | M1, M3 | M1-R2, M3-R2 |
+| 3 | Guía frente a imposición | Instrucciones, plantillas y comentarios orientan; rulesets, checks obligatorios, revisiones obligatorias, environments y hooks `preToolUse` que deniegan imponen | M1, M2, M6 | M1-R1 |
+| 4 | Hooks | `preToolUse` + `deny` bloquea; en el cloud agent solo vale `.github/hooks/*.json` de la rama por defecto | M2, M6 | M2-R8, M6-R6 |
+| 5 | MCP en el cloud agent | JSON con `tools` obligatorio (lista blanca; `*` = todas); secretos con prefijo `COPILOT_MCP_` en el entorno de Copilot | M3 | M3-R4 |
+| 6 | Registro MCP frente a lista blanca | *MCP Registry URL* + **Allow all** = catálogo sin bloquear; **Registry only** = imponer (bloquea *connectors*). No se aplica al cloud agent | M3 | M3-R5 |
+| 7 | `GITHUB_TOKEN` y nuevos runs | Lo que hace el `GITHUB_TOKEN` no dispara workflows, salvo `workflow_dispatch` y `repository_dispatch`. Novedad en GitHub.com: un PR creado o actualizado con él genera runs que esperan **Approve workflows to run** | M3 | M3-R3 |
+| 8 | Plan-first frente a plan + ejecución | Alto riesgo (workflows, infra, auth, producción) → plan-first: validación humana antes de escribir código | M2 | M2-R2 |
+| 9 | Planificador de solo lectura | Custom agent con `tools: ["read", "search"]`; sin `tools` = todas las herramientas | M2 | M2-R3, M2-R4 |
+| 10 | Niveles de riesgo | `.github/workflows/`, `infra/`, `security/` = alto por defecto, aunque el diff sea de una línea; producción y secretos = crítico → environment | M2, M6 | M2-R1, M6-R2 |
+| 11 | Copilot Memory | Hecho de repositorio frente a preferencia de usuario; caduca a los 90 días sin refuerzo; una regla que debe aplicarse siempre va en instrucciones | M5 | M5-R2, M5-R3 |
+| 12 | Diagnóstico desde logs | Clasificar: razonamiento, mal uso de herramienta, contexto o entorno; cada causa se corrige en una capa distinta | M5 | M5-R9 |
+| 13 | Check saltado frente a ausente | Job saltado por `if` = Success; workflow saltado por filtro de ruta = Pending y bloquea | M5 | M5-R10 |
+| 14 | Aislamiento multiagente | Una rama, un PR y un workflow con permisos mínimos por agente; en paralelo solo sobre rutas aisladas | M4 | M4-R1, M4-R2 |
+| 15 | Aprobación humana donde reduce riesgo | Merge, despliegue y acceso a secretos; nada de aprobar pasos rutinarios. **Prevent self-review** en el environment | M6 | M6-R3, M6-R4 |
 
 ---
 

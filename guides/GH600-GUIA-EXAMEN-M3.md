@@ -15,32 +15,51 @@ Viñetas del study guide (19, el dominio más ancho): herramientas necesarias ·
 
 ---
 
-## 2. Temas más probables
+## 2. Reglas clave para el examen
 
-| Prob. | Tema | Regla para responder |
-|---|---|---|
-| ★★★ | `permissions` del `GITHUB_TOKEN` (testimonio) | Por defecto de solo lectura y elevación por job. Si declaras un permiso, los demás pasan a `none`. Un bloque en el job sustituye al del workflow |
-| ★★★ | El `GITHUB_TOKEN` no dispara workflows | Los eventos que genera no crean runs nuevos, salvo `workflow_dispatch` y `repository_dispatch`. **Cambio reciente en GitHub.com:** si un workflow crea o actualiza un PR con el `GITHUB_TOKEN`, el evento `pull_request` crea runs en estado *approval-required*, y alguien con escritura los arranca con **Approve workflows to run**. Para checks automáticos: token de GitHub App |
-| ★★★ | Servidor MCP en el cloud agent (testimonio) | JSON `mcpServers` en la configuración MCP del repositorio. `tools` es **obligatorio**: lista blanca de herramientas, `["*"]` = todas. `type`: `local`, `stdio`, `http` o `sse` |
-| ★★★ | Secretos para MCP | Se guardan en el entorno de Copilot (secretos de **Agents**) con prefijo `COPILOT_MCP_` y se referencian como `$COPILOT_MCP_X` en `env` (local) o `headers` (remoto). Los secretos de Actions, Codespaces o Dependabot no llegan al agente |
-| ★★★ | Restricción MCP (testimonio) | Registro = catálogo descubrible; lista blanca = lo permitido. Política *MCP Registry URL* + **Allow all** (no bloquea) o **Registry only** (solo servidores del registro; bloquea los *connectors* de Copilot). Aplica a IDE y Copilot CLI, **no al cloud agent** |
-| ★★★ | Entorno del cloud agent | `.github/workflows/copilot-setup-steps.yml`, un único job llamado `copilot-setup-steps`, en la rama por defecto. Instala SDK y dependencias de forma determinista antes de que el agente empiece |
-| ★★★ | Agente en CI con Copilot CLI | `npm install -g @github/copilot`; `copilot -p "…"`; `--agent NOMBRE`; `--no-ask-user`; `--allow-tool='shell(git:*)'`; `--deny-tool` prevalece. Con el `GITHUB_TOKEN` hace falta `copilot-requests: write` |
-| ★★ | Servidor MCP de GitHub integrado | Activo por defecto en el cloud agent, solo lectura y solo el repositorio actual. Más alcance: PAT en `COPILOT_MCP_GITHUB_PERSONAL_ACCESS_TOKEN` o una GitHub App |
-| ★★ | Firewall del cloud agent | Filtra lo que lanza la herramienta Bash; **no** filtra a los servidores MCP configurados |
-| ★★ | Alcance del cloud agent | Solo hace push a su rama `copilot/…`; no aprueba ni fusiona. Repositorios: *Repository access → Selected repositories* en la organización. Rama base: se elige al delegar (`gh agent-task create … --base RAMA`) |
-| ★★ | Contexto de ejecución | El sistema que ejecuta (cloud agent o workflow) fija repositorio, rama, aislamiento y permisos; el custom agent solo fija herramientas, foco e instrucciones |
-| ★★ | Disparadores | Eventos, `workflow_dispatch` (fichero en la rama por defecto; `gh workflow run FICHERO --ref RAMA`) o la API. `repository_dispatch` para sistemas externos |
-| ★★ | Errores, reintentos y escalado | Fallo rápido: nada de `continue-on-error: true` en pasos del agente. Reintentos acotados que **siguen fallando** al final. Escalado: job con `needs` + `if: ${{ failure() }}` que pide revisión. Rollback: revertir el PR |
-| ★★ | GitHub Agentic Workflows | Markdown + frontmatter, compilado a `.lock.yml` (se confirman los dos). Agente con permisos de solo lectura; toda escritura como `safe-outputs` |
-| ★★ | Secretos frente a variables | Secretos y variables de Agents como variables de entorno; en un *cloud sandbox* solo llegan los secretos. `copilot-setup-steps.yml` no se aplica a sesiones en *cloud sandbox* |
-| ★ | Secuencia por API | Leer la ref de la base → crear la ref de la rama → crear o actualizar el contenido (commit) → crear el PR. Autenticación: PAT, token de GitHub App o `GITHUB_TOKEN` |
-| ★ | Redirigir una sesión en curso | Prompt de seguimiento en la caja bajo el log de la sesión; después de la sesión, `@copilot` en un comentario del PR |
-| ★ | Límites de la sesión | Máximo 59 minutos cuando el agente corre en Actions |
+Las reglas que más deciden respuestas en este módulo. Su código aparece en la columna *Reglas* de los temas más probables y en el [índice](GH600-GUIA-EXAMEN-00-INDICE.md).
+
+- **M3-R1 · `permissions`: lo no declarado pasa a `none`.** Lectura por defecto en el workflow y escritura solo en el job que escribe. Un bloque en el job sustituye al del workflow, así que repite `contents: read` si haces checkout.
+- **M3-R2 · `permissions` no toca otros tokens.** Un PAT o un token de App mantiene sus permisos. Para "el agente nunca hace push a main", la respuesta es un ruleset sin bypass.
+- **M3-R3 · El `GITHUB_TOKEN` no dispara workflows.** Excepto `workflow_dispatch` y `repository_dispatch`. Un PR creado o actualizado con él genera runs *approval-required*; para checks automáticos, ábrelo con un token de GitHub App.
+- **M3-R4 · MCP en el cloud agent.** JSON `mcpServers` en la configuración del repositorio, `tools` obligatorio (`["*"]` = todas). Secretos con prefijo `COPILOT_MCP_` en los secretos de **Agents**, no en los de Actions.
+- **M3-R5 · Registro frente a lista blanca.** El registro es un catálogo; **Allow all** no bloquea y **Registry only** sí. Aplica a IDE y Copilot CLI, **no** al cloud agent.
+- **M3-R6 · Servidor MCP de GitHub.** Por defecto: solo lectura y solo el repositorio actual. Más alcance: `/mcp/readonly`, `X-MCP-Toolsets` y un PAT en `COPILOT_MCP_GITHUB_PERSONAL_ACCESS_TOKEN`.
+- **M3-R7 · El contexto de ejecución lo fija quien ejecuta.** Cloud agent o workflow fijan repositorio, rama y permisos; el custom agent, herramientas e instrucciones. El cloud agent solo empuja a su rama `copilot/…` y no aprueba ni fusiona. Durante la sesión se redirige con un prompt; después, `@copilot` en el PR.
+- **M3-R8 · Entorno del cloud agent.** `.github/workflows/copilot-setup-steps.yml`, un único job `copilot-setup-steps`, en la rama por defecto.
+- **M3-R9 · Copilot CLI en CI.** Deny prevalece sobre allow, incluso con `--allow-all`. Con el `GITHUB_TOKEN` hace falta `copilot-requests: write`.
+- **M3-R10 · Fallar rápido y acotar.** Nada de `continue-on-error: true` en el agente. Reintentos acotados que acaban en fallo, escalado con `needs` + `if: ${{ failure() }}`, rollback = revertir el PR.
+- **M3-R11 · El firewall filtra Bash, no MCP.** El firewall del cloud agent no se aplica a los servidores MCP configurados.
+- **M3-R12 · Rama + PR, nunca mover `main`.** Por API: leer la ref base → crear la rama → commit → PR.
 
 ---
 
-## 3. Preguntas probables y cómo se resuelven
+## 3. Temas más probables
+
+| Prob. | Tema | Regla para responder | Reglas |
+|---|---|---|---|
+| ★★★ | `permissions` del `GITHUB_TOKEN` (testimonio) | Por defecto de solo lectura y elevación por job. Si declaras un permiso, los demás pasan a `none`. Un bloque en el job sustituye al del workflow | M3-R1, M3-R2 |
+| ★★★ | El `GITHUB_TOKEN` no dispara workflows | Los eventos que genera no crean runs nuevos, salvo `workflow_dispatch` y `repository_dispatch`. **Cambio reciente en GitHub.com:** si un workflow crea o actualiza un PR con el `GITHUB_TOKEN`, el evento `pull_request` crea runs en estado *approval-required*, y alguien con escritura los arranca con **Approve workflows to run**. Para checks automáticos: token de GitHub App | M3-R3 |
+| ★★★ | Servidor MCP en el cloud agent (testimonio) | JSON `mcpServers` en la configuración MCP del repositorio. `tools` es **obligatorio**: lista blanca de herramientas, `["*"]` = todas. `type`: `local`, `stdio`, `http` o `sse` | M3-R4 |
+| ★★★ | Secretos para MCP | Se guardan en el entorno de Copilot (secretos de **Agents**) con prefijo `COPILOT_MCP_` y se referencian como `$COPILOT_MCP_X` en `env` (local) o `headers` (remoto). Los secretos de Actions, Codespaces o Dependabot no llegan al agente | M3-R4 |
+| ★★★ | Restricción MCP (testimonio) | Registro = catálogo descubrible; lista blanca = lo permitido. Política *MCP Registry URL* + **Allow all** (no bloquea) o **Registry only** (solo servidores del registro; bloquea los *connectors* de Copilot). Aplica a IDE y Copilot CLI, **no al cloud agent** | M3-R5 |
+| ★★★ | Entorno del cloud agent | `.github/workflows/copilot-setup-steps.yml`, un único job llamado `copilot-setup-steps`, en la rama por defecto. Instala SDK y dependencias de forma determinista antes de que el agente empiece | M3-R8 |
+| ★★★ | Agente en CI con Copilot CLI | `npm install -g @github/copilot`; `copilot -p "…"`; `--agent NOMBRE`; `--no-ask-user`; `--allow-tool='shell(git:*)'`; `--deny-tool` prevalece. Con el `GITHUB_TOKEN` hace falta `copilot-requests: write` | M3-R9 |
+| ★★ | Servidor MCP de GitHub integrado | Activo por defecto en el cloud agent, solo lectura y solo el repositorio actual. Más alcance: PAT en `COPILOT_MCP_GITHUB_PERSONAL_ACCESS_TOKEN` o una GitHub App | M3-R6 |
+| ★★ | Firewall del cloud agent | Filtra lo que lanza la herramienta Bash; **no** filtra a los servidores MCP configurados | M3-R11 |
+| ★★ | Alcance del cloud agent | Solo hace push a su rama `copilot/…`; no aprueba ni fusiona. Repositorios: *Repository access → Selected repositories* en la organización. Rama base: se elige al delegar (`gh agent-task create … --base RAMA`) | M3-R7 |
+| ★★ | Contexto de ejecución | El sistema que ejecuta (cloud agent o workflow) fija repositorio, rama, aislamiento y permisos; el custom agent solo fija herramientas, foco e instrucciones | M3-R7 |
+| ★★ | Disparadores | Eventos, `workflow_dispatch` (fichero en la rama por defecto; `gh workflow run FICHERO --ref RAMA`) o la API. `repository_dispatch` para sistemas externos | M3-R3 |
+| ★★ | Errores, reintentos y escalado | Fallo rápido: nada de `continue-on-error: true` en pasos del agente. Reintentos acotados que **siguen fallando** al final. Escalado: job con `needs` + `if: ${{ failure() }}` que pide revisión. Rollback: revertir el PR | M3-R10 |
+| ★★ | GitHub Agentic Workflows | Markdown + frontmatter, compilado a `.lock.yml` (se confirman los dos). Agente con permisos de solo lectura; toda escritura como `safe-outputs` | M3-R1 |
+| ★★ | Secretos frente a variables | Secretos y variables de Agents como variables de entorno; en un *cloud sandbox* solo llegan los secretos. `copilot-setup-steps.yml` no se aplica a sesiones en *cloud sandbox* | M3-R4 |
+| ★ | Secuencia por API | Leer la ref de la base → crear la ref de la rama → crear o actualizar el contenido (commit) → crear el PR. Autenticación: PAT, token de GitHub App o `GITHUB_TOKEN` | M3-R12 |
+| ★ | Redirigir una sesión en curso | Prompt de seguimiento en la caja bajo el log de la sesión; después de la sesión, `@copilot` en un comentario del PR | M3-R7 |
+| ★ | Límites de la sesión | Máximo 59 minutos cuando el agente corre en Actions | M3-R8 |
+
+---
+
+## 4. Preguntas probables y cómo se resuelven
 
 1. **(Drop-down YAML)** Job que comenta en el PR falla con `Resource not accessible by integration`. → Añadir `pull-requests: write` **a ese job** (y repetir `contents: read` si hace checkout). Trampas: `write-all`, un PAT.
 2. **(Serie Sí/No)** Server1 exige una API key en la cabecera `Authorization`. Soluciones: secreto de Actions (No) · secreto de Agents `COPILOT_MCP_SERVER1_KEY` referenciado en `headers` (Sí) · la clave literal en el JSON (No, queda en el repositorio).
@@ -57,7 +76,7 @@ Viñetas del study guide (19, el dominio más ancho): herramientas necesarias ·
 
 ---
 
-## 4. Código que debes saber completar
+## 5. Código que debes saber completar
 
 Servidor MCP remoto para el cloud agent (configuración MCP del repositorio):
 
@@ -145,7 +164,7 @@ Summarize the open issues and pull requests for the maintainers.
 
 ---
 
-## 5. Trampas habituales
+## 6. Trampas habituales
 
 - `permissions: contents: read` "para que no haga push" cuando el job tiene un PAT.
 - Poner el secreto del servidor MCP en los secretos de **Actions**.
@@ -157,7 +176,7 @@ Summarize the open issues and pull requests for the maintainers.
 
 ---
 
-## 6. Lo que Learn dice mal (no respondas según Learn)
+## 7. Lo que Learn dice mal (no respondas según Learn)
 
 - Describe el MCP local vía `localhost`; el transporte local habitual es `stdio`.
 - Su bucle de reintentos termina en verde aunque haya fallado.
@@ -168,7 +187,7 @@ Summarize the open issues and pull requests for the maintainers.
 
 ---
 
-## 7. Autoevaluación (sin apuntes)
+## 8. Autoevaluación (sin apuntes)
 
 1. Escribe un `mcpServers` remoto con cabecera de autenticación y dos herramientas.
 2. ¿Dónde se guarda el secreto y qué prefijo necesita?
@@ -177,7 +196,7 @@ Summarize the open issues and pull requests for the maintainers.
 5. Tres requisitos del fichero `copilot-setup-steps.yml`.
 6. ¿Qué eventos del `GITHUB_TOKEN` sí disparan workflows, y qué pasa hoy con un PR que crea un workflow con ese token?
 
-## 8. Práctica en el Exam Room
+## 9. Práctica en el Exam Room
 
 Learn mode, unidades `M3-U2` a `M3-U5`: 32 pantallas en los exámenes 1 a 3. Añade las lecciones `M2-U7` (herramientas, MCP y hooks).
 
