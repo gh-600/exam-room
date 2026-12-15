@@ -20,6 +20,10 @@
     "file": "banks/exam4.json"
   },
   {
+    "title": "Full exam 5 · 5 most likely questions per module · 30 questions · 30 lessons · 70 minutes",
+    "file": "banks/exam5.json"
+  },
+  {
     "title": "Drill 1 · Study guide Docs pages · 10 questions · 10 lessons · 25 minutes",
     "file": "banks/drill1.json"
   }
